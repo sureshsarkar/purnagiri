@@ -1,0 +1,9 @@
+User-agent: *
+Disallow: /admin
+Disallow: /thank-you/
+Disallow: /my-booking/
+Disallow: /ticket/
+Disallow: /receipt/
+Disallow: /booking-status
+
+Sitemap: /sitemap.xml
