@@ -95,4 +95,22 @@ class PwaTest extends TestCase
         $this->assertStringContainsString('data-no-cards', $html);          // wide table opted out of card conversion
         $this->assertStringContainsString('bookings.confirm', $html);
     }
+
+    public function test_install_buttons_and_guide_are_on_the_public_site(): void
+    {
+        $home = $this->get('/')->assertOk()->getContent();
+        $this->assertGreaterThanOrEqual(3, substr_count($home, '$store.pwa.install()'));   // header, hero and the phone "More" sheet
+        $this->assertStringContainsString('ऐप इंस्टॉल करें', $home);
+        $this->assertStringContainsString(route('install'), $home);                         // footer link
+        $this->assertStringContainsString('Add to Home Screen', $home);                      // guide popup (iPhone steps)
+        $this->assertStringContainsString('$store.pwa.guide', $home);
+    }
+
+    public function test_install_page_explains_every_device_and_stays_public(): void
+    {
+        $this->get('/install-app')->assertOk()
+            ->assertSee('Chrome', false)->assertSee('Safari', false)->assertSee('Add to Home Screen', false)
+            ->assertSee(asset('pwa/icon-192.png'), false);
+        $this->get('/book-ticket')->assertOk()->assertSee('$store.pwa.install()', false);
+    }
 }

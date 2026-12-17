@@ -16,6 +16,9 @@
             <a href="{{ route('booking.create') }}" class="btn btn-gold !px-8 !py-4 text-lg">🎫 अभी यात्रा टिकट बुक करें</a>
             <a href="{{ route('schedule') }}" class="btn btn-outline !px-8 !py-4 text-lg">यात्रा का विवरण देखें</a>
         </div>
+        <div class="mt-4" x-data x-show="!$store.pwa.standalone" x-cloak>
+            <button type="button" @click="$store.pwa.install()" class="inline-flex items-center gap-2 rounded-full border border-white/70 bg-black/35 px-5 py-2 font-bold text-white backdrop-blur hover:bg-black/50"><i data-lucide="download" class="h-5 w-5"></i> 📲 मोबाइल ऐप इंस्टॉल करें</button>
+        </div>
         @unless($open)<p class="mt-4 rounded-lg bg-red-900/80 px-4 py-2 font-bold">वर्तमान में बुकिंग बंद है।</p>@endunless
         @if($open && $seatsLeft !== null)<p class="mt-4 font-bold text-gold-300">शेष सीटें: {{ $seatsLeft }}</p>@endif
     </div>

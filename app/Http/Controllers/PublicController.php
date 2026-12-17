@@ -55,6 +55,11 @@ class PublicController extends Controller
         return view('public.contact');
     }
 
+    public function install()
+    {
+        return view('public.install');
+    }
+
     public function page(string $page)
     {
         abort_unless(in_array($page, ['terms', 'privacy'], true), 404);

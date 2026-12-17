@@ -17,9 +17,12 @@ let deferredInstall = null;
 Alpine.store('pwa', {
     canInstall: false,
     standalone: standalone(),
+    guide: false,   // the "how to install" popup
     ios: /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream,
+    android: /android/i.test(navigator.userAgent),
+    /* One tap: the browser's own install dialog when available, otherwise the step-by-step popup. */
     async install() {
-        if (!deferredInstall) return;
+        if (!deferredInstall) { this.guide = true; return; }
         deferredInstall.prompt();
         await deferredInstall.userChoice.catch(() => {});
         deferredInstall = null;
@@ -31,7 +34,7 @@ window.addEventListener('beforeinstallprompt', (e) => {
     deferredInstall = e;
     Alpine.store('pwa').canInstall = !standalone();
 });
-window.addEventListener('appinstalled', () => { deferredInstall = null; Alpine.store('pwa').canInstall = false; });
+window.addEventListener('appinstalled', () => { deferredInstall = null; const s = Alpine.store('pwa'); s.canInstall = false; s.standalone = true; s.guide = false; });
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
         const url = document.querySelector('meta[name="sw-url"]')?.content;

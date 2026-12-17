@@ -106,6 +106,8 @@ The whole site and the admin panel are mobile-first and installable like an app.
 - **Icons/splash** live in `public/pwa/`. To use your own artwork replace those PNG files (keep the names and sizes). The icon and splash use the Mata Rani illustration.
 - After changing CSS/JS run `npm run build`; the service worker version changes automatically with each build.
 
+**Install buttons on the public site:** "ऐप इंस्टॉल करें" appears in the header, on the home hero, in the phone *More* menu and the footer, plus a page `/install-app` with Android / iPhone / Computer steps. One tap opens the browser's own install dialog when available; otherwise a popup shows the steps (iPhone has no one-tap prompt). Needs HTTPS in production.
+
 ## 6-d. Yatri ID cards
 
 Every non-cancelled booking can have a printable ID card (92 × 130 mm, lanyard style, front + back).

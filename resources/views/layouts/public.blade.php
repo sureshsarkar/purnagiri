@@ -69,6 +69,7 @@
             @endforeach
         </nav>
         <div class="flex shrink-0 items-center gap-1 sm:gap-2">
+            <button type="button" x-show="!$store.pwa.standalone" x-cloak @click="$store.pwa.install()" class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-saffron-600 bg-saffron-600 px-2.5 py-1 text-sm font-bold text-white shadow-sm hover:bg-saffron-700 sm:px-3" title="ऐप इंस्टॉल करें" aria-label="ऐप इंस्टॉल करें"><i data-lucide="download" class="h-4 w-4"></i><span class="hidden sm:inline">ऐप इंस्टॉल</span></button>
             <a href="{{ route('locale', app()->getLocale() === 'hi' ? 'en' : 'hi') }}" class="whitespace-nowrap rounded-full border border-stone-300 px-2.5 py-1 text-sm font-bold text-stone-700 hover:bg-stone-100" title="Language"><i data-lucide="languages" class="mr-1 inline h-4 w-4"></i>{{ app()->getLocale() === 'hi' ? 'English' : 'हिन्दी' }}</a>
             <button class="hidden rounded-lg p-2 md:block xl:hidden" @click="menu = !menu" aria-label="Menu" :aria-expanded="menu"><i data-lucide="menu" class="h-7 w-7"></i></button>
         </div>
@@ -100,6 +101,7 @@
                 <li><a class="hover:text-gold-300" href="{{ route('schedule') }}">{{ __('Yatra Schedule') }}</a></li>
                 <li><a class="hover:text-gold-300" href="{{ route('booking.create') }}">{{ __('Book Yatra Ticket') }}</a></li>
                 <li><a class="hover:text-gold-300" href="{{ route('booking.status') }}">{{ __('Check Booking Status') }}</a></li>
+                <li><a class="hover:text-gold-300" href="{{ route('install') }}">📲 ऐप इंस्टॉल करें</a></li>
                 <li><a class="hover:text-gold-300" href="{{ route('page', 'terms') }}">नियम एवं शर्तें</a></li>
                 <li><a class="hover:text-gold-300" href="{{ route('page', 'privacy') }}">गोपनीयता नीति</a></li>
             </ul>
@@ -165,12 +167,23 @@
             <a href="tel:+91{{ $site['organizer_mobile'] }}" class="btn btn-primary !py-3"><i data-lucide="phone" class="h-5 w-5"></i> कॉल करें</a>
             <a href="{{ route('locale', app()->getLocale() === 'hi' ? 'en' : 'hi') }}" class="btn btn-ghost !py-3"><i data-lucide="languages" class="h-5 w-5"></i> {{ app()->getLocale() === 'hi' ? 'English' : 'हिन्दी' }}</a>
         </div>
-        <template x-if="$store.pwa.canInstall">
-            <button type="button" class="btn btn-gold mt-3 w-full !py-3" @click="$store.pwa.install(); more=false"><i data-lucide="download" class="h-5 w-5"></i> ऐप इंस्टॉल करें</button>
+        <template x-if="!$store.pwa.standalone">
+            <button type="button" class="btn btn-gold mt-3 w-full !py-3" @click="more=false; $store.pwa.install()"><i data-lucide="download" class="h-5 w-5"></i> ऐप इंस्टॉल करें</button>
         </template>
-        <template x-if="$store.pwa.ios && !$store.pwa.standalone">
-            <p class="mt-3 rounded-xl bg-white p-3 text-sm text-stone-700">📲 iPhone पर ऐप जोड़ने के लिए Safari में <b>Share</b> दबाएँ और <b>“Add to Home Screen”</b> चुनें।</p>
-        </template>
+    </div>
+</div>
+{{-- "How to install the app" popup (opened by every Install button when the browser has no one-tap prompt) --}}
+<div x-show="$store.pwa.guide" x-cloak x-transition.opacity class="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 p-3 sm:items-center no-print" @keydown.escape.window="$store.pwa.guide=false" @click.self="$store.pwa.guide=false" role="dialog" aria-modal="true" aria-label="ऐप इंस्टॉल करें">
+    <div class="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border-4 border-gold-400 bg-white p-5 shadow-2xl">
+        <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <img src="{{ asset('pwa/icon-192.png') }}" alt="" width="56" height="56" class="h-14 w-14 rounded-2xl shadow">
+                <div><h2 class="font-display text-xl font-bold text-maroon-800">ऐप इंस्टॉल करें</h2><p class="text-sm text-stone-600">जय माता दी 🙏 होम स्क्रीन पर पाएँ</p></div>
+            </div>
+            <button type="button" class="rounded-full p-2 text-stone-500 hover:bg-stone-100" @click="$store.pwa.guide=false" aria-label="बंद करें"><i data-lucide="x" class="h-6 w-6"></i></button>
+        </div>
+        <div class="mt-4">@include('public.partials.install-guide')</div>
+        <button type="button" class="btn btn-primary mt-4 w-full" @click="$store.pwa.guide=false">ठीक है</button>
     </div>
 </div>
 @stack('scripts')

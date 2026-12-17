@@ -16,6 +16,7 @@ Route::get('/yatra-schedule', [PublicController::class, 'schedule'])->name('sche
 Route::get('/destinations/{destination:slug}', [PublicController::class, 'destination'])->name('destination');
 Route::get('/gallery', [PublicController::class, 'gallery'])->name('gallery');
 Route::get('/contact-us', [PublicController::class, 'contact'])->name('contact');
+Route::get('/install-app', [PublicController::class, 'install'])->name('install');
 Route::get('/page/{page}', [PublicController::class, 'page'])->name('page');
 Route::get('/lang/{locale}', [PublicController::class, 'locale'])->name('locale');
 Route::get('/sitemap.xml', [PublicController::class, 'sitemap'])->name('sitemap');
