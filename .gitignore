@@ -34,3 +34,5 @@ Thumbs.db
 # DomPDF generated font cache (rebuilt automatically)
 /storage/fonts/noto_*
 /storage/fonts/Helvetica.afm.json
+
+*.zip

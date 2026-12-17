@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\CacheClearController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\PwaController;
 use App\Http\Controllers\StatusController;
@@ -17,6 +18,9 @@ Route::get('/contact-us', [PublicController::class, 'contact'])->name('contact')
 Route::get('/page/{page}', [PublicController::class, 'page'])->name('page');
 Route::get('/lang/{locale}', [PublicController::class, 'locale'])->name('locale');
 Route::get('/sitemap.xml', [PublicController::class, 'sitemap'])->name('sitemap');
+
+/* One-click cache clear for hosts without a terminal (needs CACHE_CLEAR_KEY in .env; no session/DB used) */
+Route::get('/cache/clear-cache', CacheClearController::class)->withoutMiddleware('web')->name('cache.clear');
 
 /* PWA: installable app support */
 Route::get('/manifest.webmanifest', [PwaController::class, 'manifest'])->name('pwa.manifest');

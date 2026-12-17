@@ -156,6 +156,20 @@ Spatie's own Gate integration is switched off (`config/permission.php`) so nothi
 
 Tests: `php artisan test --filter=RbacTest`.
 
+## 6-e. One-click cache clear (no terminal needed)
+
+For hosting without SSH/terminal, open this URL in a browser:
+
+```
+https://your-site/cache/clear-cache
+```
+
+- It works **without a key**. Optional hardening: set `CACHE_CLEAR_KEY=<random text>` in `.env`; then the URL needs `?key=<that text>` and anything else returns 404.
+- Rate-limited to one run per 20 seconds, so it cannot be hammered to slow the site.
+- Clears config / route / event / package caches (`bootstrap/cache`), compiled views, the file cache, the application cache and the roles-permission cache, and resets PHP OPcache where allowed. A results page shows each step.
+- Runs without a session or database, so it works even when a stale config cache has broken the database connection.
+- Never touches database data, uploaded files, sessions or logs. Hidden from `robots.txt`.
+
 ## 7. Shared hosting / cPanel deployment
 
 1. cPanel → *MultiPHP Manager*: PHP **8.2+**; enable `gd mbstring pdo_mysql fileinfo zip xml openssl intl`.

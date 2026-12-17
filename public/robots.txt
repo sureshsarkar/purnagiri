@@ -1,5 +1,6 @@
 User-agent: *
 Disallow: /admin
+Disallow: /cache/
 Disallow: /thank-you/
 Disallow: /my-booking/
 Disallow: /ticket/
