@@ -59,13 +59,14 @@
                         <span class="min-w-0 flex-1 text-sm"><b class="block truncate text-maroon-800" x-text="fname || 'फ़ाइल चुनने के लिए यहाँ क्लिक करें'">फ़ाइल चुनने के लिए यहाँ क्लिक करें</b><span class="text-xs text-stone-500">JPG, PNG या PDF · अधिकतम 5 MB</span></span>
                         <span class="rounded-lg bg-saffron-600 px-3 py-1.5 text-xs font-bold text-white">चुनें</span>
                     </label>
-                    <input class="sr-only" id="document" name="document" type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" @change="fname = $event.target.files[0]?.name || ''">
+                    <input class="sr-only" id="document" name="document" type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" @if($aadhaarNo) data-aadhaar-file data-aadhaar-target="#aadhaar_number" data-aadhaar-status="#aadhaar_status" @endif @change="fname = $event.target.files[0]?.name || ''">
                     @error('document')<p class="err">{{ $message }}</p>@enderror
                 </div>
                 @if($aadhaarNo)
                     <div class="sm:col-span-6">
                         <label class="label !mb-1" for="aadhaar_number">आधार नंबर / Aadhaar No.</label>
-                        <input class="field !py-2.5" id="aadhaar_number" name="aadhaar_number" value="{{ old('aadhaar_number') }}" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="12 अंक">
+                        <input class="field !py-2.5" id="aadhaar_number" name="aadhaar_number" value="{{ old('aadhaar_number') }}" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="कार्ड अपलोड करने पर अपने-आप भरेगा">
+                        <p id="aadhaar_status" class="mt-1 text-xs text-stone-500" aria-live="polite"></p>
                         @error('aadhaar_number')<p class="err">{{ $message }}</p>@enderror
                     </div>
                 @endif
@@ -88,4 +89,5 @@
     </form>
     @endif
 </div>
+@if($collect && $aadhaarNo)<script src="{{ asset('js/aadhaar-ocr.js') }}" defer></script>@endif
 @endsection

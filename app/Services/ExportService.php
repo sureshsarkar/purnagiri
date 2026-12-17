@@ -44,7 +44,11 @@ class ExportService
 
     public function pdf(string $title, array $headers, array $rows, string $file, string $type = 'report')
     {
-        return Pdf::loadView('pdf.report', compact('title', 'headers', 'rows', 'type'))->setPaper('a4', 'landscape')->download($file.'.pdf');
+        $pdfs = app(PdfService::class);
+        $logo = $pdfs->logoPath();
+        $banner = $pdfs->bannerPath(); // the Mata Rani banner set in Website Settings
+
+        return Pdf::loadView('pdf.report', compact('title', 'headers', 'rows', 'type', 'logo', 'banner'))->setPaper('a4', 'landscape')->download($file.'.pdf');
     }
 
     /** Dispatch by format; html/print are rendered by the caller. */

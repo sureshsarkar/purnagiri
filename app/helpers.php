@@ -10,6 +10,37 @@ if (! function_exists('setting')) {
     }
 }
 
+if (! function_exists('parse_contacts')) {
+    /**
+     * Turn the "other contact numbers" setting into [['name' => 'Ramesh Ji', 'number' => '9876543210'], ...].
+     * One per line, e.g.  "Ramesh Ji - 9876543210"  or just  "9876543210". A leading +91 / 91 / 0 is ignored.
+     * Lines that do not contain exactly one 10-digit number are skipped (the settings form rejects them before saving).
+     */
+    function parse_contacts(?string $raw): array
+    {
+        $out = [];
+        foreach (preg_split('/\R/', (string) $raw) as $line) {
+            $line = trim($line);
+            if ($line === '') {
+                continue;
+            }
+            $digits = preg_replace('/\D/', '', $line);
+            if (strlen($digits) === 12 && str_starts_with($digits, '91')) {
+                $digits = substr($digits, 2);
+            } elseif (strlen($digits) === 11 && $digits[0] === '0') {
+                $digits = substr($digits, 1);
+            }
+            if (! preg_match('/^[6-9]\d{9}$/', $digits)) {
+                continue;
+            }
+            $name = trim(preg_replace('/[\d+()\-:|,]+/u', ' ', $line));
+            $out[] = ['name' => trim(preg_replace('/\s+/u', ' ', $name)), 'number' => $digits];
+        }
+
+        return $out;
+    }
+}
+
 if (! function_exists('money')) {
     function money(float|int|string|null $amount): string
     {

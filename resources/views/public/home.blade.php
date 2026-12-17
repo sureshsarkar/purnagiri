@@ -22,7 +22,7 @@
 </section>
 
 {{-- Countdown --}}
-<section class="mx-auto -mt-8 max-w-3xl px-4" aria-label="Countdown">
+<section class="relative z-10 mx-auto -mt-8 max-w-3xl px-4" aria-label="Countdown">
     <div class="card border-deco p-5 text-center shadow-xl" x-data="countdown('{{ $departure->toIso8601String() }}')">
         <p class="font-bold text-maroon-800">यात्रा प्रस्थान में शेष समय</p>
         <template x-if="!over">
@@ -139,8 +139,9 @@
     <div class="card border-deco p-6">
         <h2 class="text-2xl font-bold text-maroon-800">आयोजक से संपर्क करें</h2>
         <p class="mt-2 text-lg font-bold">{{ $site['organizer_name'] }}</p>
-        <div class="mt-3 flex flex-col items-center justify-center gap-3 sm:flex-row">
+        <div class="mt-3 flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
             <a class="btn btn-primary" href="tel:+91{{ $site['organizer_mobile'] }}">📞 {{ $site['organizer_mobile'] }}</a>
+            @foreach(parse_contacts($site['extra_contacts'] ?? '') as $c)<a class="btn btn-primary" href="tel:+91{{ $c['number'] }}">📞 {{ $c['number'] }}@if($c['name'] !== '') <span class="text-xs font-normal opacity-90">({{ $c['name'] }})</span>@endif</a>@endforeach
             <a class="btn btn-ghost" href="mailto:{{ $site['email'] }}">✉ {{ $site['email'] }}</a>
         </div>
         <p class="mt-3 text-stone-600">{{ $site['office_address'] }}</p>

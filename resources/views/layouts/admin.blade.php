@@ -2,13 +2,14 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="robots" content="noindex, nofollow">
     <title>{{ $title ?? 'Admin' }} | Yatra Admin</title>
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    @include('layouts.partials.pwa-head')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-stone-100 text-[15px]" x-data="{ side: false }">
+<body class="bg-stone-100 text-[15px] pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-0" x-data="{ side: false }" @keydown.escape.window="side=false">
 @php
     $me = auth()->user();
     // [label, route, icon, active-pattern, required permission(s) (any)]
@@ -49,12 +50,14 @@
     ];
     $allowed = fn ($perms) => $perms === null || $me->hasAnyAccess($perms);
 @endphp
-<div class="flex min-h-screen">
-    <aside class="fixed inset-y-0 left-0 z-40 w-64 -translate-x-full overflow-y-auto bg-maroon-900 text-cream transition lg:static lg:translate-x-0 no-print" :class="side && '!translate-x-0'">
+<div class="flex min-h-screen min-h-dvh">
+    <aside class="fixed inset-y-0 left-0 z-40 w-[18rem] max-w-[85vw] lg:w-64 -translate-x-full overflow-y-auto bg-maroon-900 text-cream transition lg:static lg:translate-x-0 no-print" :class="side && '!translate-x-0'">
         <div class="flex items-center gap-2 border-b border-white/10 p-4">
             <img src="{{ asset('images/emblem.png') }}" class="h-10 w-10" alt="">
-            <div><div class="font-bold text-gold-300">Yatra Admin</div><div class="text-xs text-cream/70">जय माता दी</div></div>
+            <div class="min-w-0 flex-1"><div class="font-bold text-gold-300">Yatra Admin</div><div class="text-xs text-cream/70">जय माता दी</div></div>
+            <button type="button" class="rounded-lg p-2 text-cream/80 hover:bg-white/10 lg:hidden" @click="side=false" aria-label="Close menu"><i data-lucide="x" class="h-5 w-5"></i></button>
         </div>
+        <template x-if="$store.pwa.canInstall"><button type="button" class="mx-3 mt-3 flex w-[calc(100%-1.5rem)] items-center justify-center gap-2 rounded-lg bg-gold-400 px-3 py-2 text-sm font-bold text-maroon-900 lg:hidden" @click="$store.pwa.install()"><i data-lucide="download" class="h-4 w-4"></i> ऐप इंस्टॉल करें</button></template>
         <nav class="p-2" aria-label="Admin">
             @foreach(["" => $menu, "Staff & Access Control" => $staffMenu] as $group => $items)
                 @php $items = array_filter($items, fn ($i) => $allowed($i[4])); @endphp
@@ -74,20 +77,20 @@
             </form>
         </nav>
     </aside>
-    <div x-show="side" x-cloak class="fixed inset-0 z-30 bg-black/40 lg:hidden" @click="side=false"></div>
+    <div x-show="side" x-cloak x-transition.opacity class="fixed inset-0 z-[35] bg-black/50 lg:hidden" @click="side=false"></div>
 
     <div class="min-w-0 flex-1">
-        <header class="sticky top-0 z-20 flex items-center justify-between gap-3 border-b bg-white px-4 py-3 shadow-sm no-print">
-            <div class="flex items-center gap-3">
-                <button class="lg:hidden" @click="side=true" aria-label="Menu"><i data-lucide="menu" class="h-6 w-6"></i></button>
-                <h1 class="text-xl font-bold text-maroon-800">{{ $title ?? 'Admin' }}</h1>
+        <header class="app-sticky sticky top-0 z-20 flex items-center justify-between gap-3 border-b bg-white px-3 py-2.5 shadow-sm sm:px-4 sm:py-3 no-print">
+            <div class="flex min-w-0 items-center gap-2 sm:gap-3">
+                <button class="-ml-1 rounded-lg p-2 hover:bg-stone-100 lg:hidden" @click="side=true" aria-label="Menu"><i data-lucide="menu" class="h-6 w-6"></i></button>
+                <h1 class="truncate text-lg font-bold text-maroon-800 sm:text-xl">{{ $title ?? 'Admin' }}</h1>
             </div>
-            <div class="flex items-center gap-3 text-sm">
-                <a href="{{ route('home') }}" target="_blank" class="font-semibold text-saffron-700 hover:underline">View website ↗</a>
+            <div class="flex shrink-0 items-center gap-3 text-sm">
+                <a href="{{ route('home') }}" target="_blank" class="whitespace-nowrap font-semibold text-saffron-700 hover:underline"><span class="hidden sm:inline">View website</span> ↗</a>
                 <span class="hidden text-stone-500 sm:inline">{{ auth()->user()->display_name }}</span>
             </div>
         </header>
-        <main class="p-4 lg:p-6">
+        <main class="min-w-0 p-3 sm:p-4 lg:p-6">
             @if(session('success'))<div class="mb-4 rounded-lg border border-green-300 bg-green-50 px-4 py-3 font-semibold text-green-800">{{ session('success') }}
                 @if(session('receipt_id'))<a class="ml-2 underline" target="_blank" href="{{ route('admin.receipts.show', session('receipt_id')) }}">रसीद देखें / प्रिंट</a>@endif</div>@endif
             @if(session('error'))<div class="mb-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 font-semibold text-red-800">{{ session('error') }}</div>@endif
@@ -96,6 +99,22 @@
         </main>
     </div>
 </div>
+{{-- App-style bottom navigation (phones/tablets) --}}
+@php
+    $bnPick = collect(['Dashboard', 'All Bookings', 'Add New Booking', 'Payment Management', 'Payment Receipts'])
+        ->map(fn ($l) => collect($menu)->firstWhere(0, $l))->filter(fn ($i) => $i && $allowed($i[4]))->values()->take(4);
+    $bnShortA = ['Dashboard' => 'डैशबोर्ड', 'All Bookings' => 'बुकिंग', 'Add New Booking' => 'नई बुकिंग', 'Payment Management' => 'भुगतान', 'Payment Receipts' => 'रसीदें'];
+@endphp
+<nav class="app-bottom-nav is-admin lg:hidden no-print" aria-label="Admin quick menu">
+    @foreach($bnPick as [$label, $route, $icon, $match])
+        @php $on = $match && request()->routeIs($match); $fab = $label === 'Add New Booking'; @endphp
+        <a href="{{ route($route) }}" class="bn-item {{ $fab ? 'bn-fab' : '' }} {{ $on ? 'is-active' : '' }}" aria-label="{{ $label }}">
+            @if($fab)<span class="bn-fab-icon"><i data-lucide="plus" class="h-6 w-6"></i></span>@else<span class="bn-ico"><i data-lucide="{{ $icon }}" class="h-[22px] w-[22px]"></i></span>@endif
+            <span class="bn-label">{{ $bnShortA[$label] ?? $label }}</span>
+        </a>
+    @endforeach
+    <button type="button" class="bn-item" @click="side=true" aria-label="Menu"><span class="bn-ico"><i data-lucide="menu" class="h-[22px] w-[22px]"></i></span><span class="bn-label">मेन्यू</span></button>
+</nav>
 @stack('scripts')
 </body>
 </html>

@@ -1,0 +1,17 @@
+<IfModule mod_rewrite.c>
+    <IfModule mod_negotiation.c>
+        Options -MultiViews -Indexes
+    </IfModule>
+
+    RewriteEngine On
+
+    # Handle Authorization Header
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Real files in public/ (css, js, images, uploads link) are served directly
+    RewriteRule ^public/ - [L]
+
+    # Everything else (including .env, vendor/, storage/, app/ ...) goes to Laravel, which returns 404 for non-routes
+    RewriteRule ^ index.php [L]
+</IfModule>

@@ -19,6 +19,7 @@ class SettingsController extends Controller
         'ticket_price' => 'required|numeric|min:0|max:1000000', 'seat_limit' => 'required|integer|min:0|max:100000',
         'organizer_name' => 'required|string|max:120', 'organizer_mobile' => 'required|digits:10',
         'whatsapp_number' => 'nullable|digits_between:10,15', 'email' => 'required|email',
+        'extra_contacts' => 'nullable|string|max:1500',
         'office_address' => 'required|string|max:500', 'footer_text' => 'nullable|string|max:300',
         'terms' => 'nullable|string|max:20000', 'privacy' => 'nullable|string|max:20000',
         'ticket_notes' => 'nullable|string|max:600', 'receipt_notes' => 'nullable|string|max:600',
@@ -39,6 +40,14 @@ class SettingsController extends Controller
 
     public function update(Request $request)
     {
+        $request->validate(['extra_contacts' => [function ($attr, $value, $fail) {
+            $lines = count(array_filter(array_map('trim', preg_split('/\R/', (string) $value)), 'strlen'));
+            if ($lines > 10) {
+                $fail('अधिकतम 10 अतिरिक्त नंबर जोड़े जा सकते हैं।');
+            } elseif ($lines !== count(parse_contacts($value))) {
+                $fail('हर पंक्ति में एक सही 10 अंकों का मोबाइल नंबर होना चाहिए, जैसे: रमेश जी - 9876543210');
+            }
+        }]]);
         $data = $request->validate(self::SETTINGS + [
             'logo_file' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'banner_file' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',

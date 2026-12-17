@@ -13,7 +13,7 @@
 @endphp
 <div x-data="permMatrix(@js($payload))" class="rounded-xl bg-white p-3 shadow-sm">
     <div class="mb-3 flex flex-wrap items-center gap-2 no-print">
-        <input type="search" x-model="q" placeholder="Search module or permission…" class="field max-w-xs" aria-label="Search permissions">
+        <input type="search" x-model="q" placeholder="Search module or permission…" class="field w-full sm:max-w-xs" aria-label="Search permissions">
         <template x-if="editable">
             <div class="flex flex-wrap gap-2">
                 <button type="button" class="btn btn-ghost btn-sm" @click="all(true)">Select all</button>
@@ -25,8 +25,8 @@
         <button type="button" class="btn btn-ghost btn-sm" @click="expandAll(false)">Collapse all</button>
         @if($mode === 'role' && ! empty($roleMap))
             <template x-if="editable">
-                <div class="ml-auto flex items-center gap-2">
-                    <select x-model="copyFrom" class="field w-auto" aria-label="Copy from role"><option value="">Copy from role…</option>@foreach($roleMap as $rn => $_)<option value="{{ $rn }}">{{ $rn }}</option>@endforeach</select>
+                <div class="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
+                    <select x-model="copyFrom" class="field min-w-0 flex-1 sm:w-auto sm:flex-none" aria-label="Copy from role"><option value="">Copy from role…</option>@foreach($roleMap as $rn => $_)<option value="{{ $rn }}">{{ $rn }}</option>@endforeach</select>
                     <button type="button" class="btn btn-ghost btn-sm" @click="copy()">Apply</button>
                 </div>
             </template>
@@ -35,8 +35,8 @@
     @if($mode === 'override')
         <p class="mb-2 text-xs text-stone-600">Click a cell to cycle: <b>inherit</b> (role decides) → <b class="text-green-700">allow</b> → <b class="text-red-700">deny</b>. An explicit deny always overrides the role.</p>
     @endif
-    <div class="overflow-x-auto">
-        <table class="w-full text-sm">
+    <div class="hidden overflow-x-auto md:block">
+        <table class="w-full text-sm" data-no-cards>
             <thead class="bg-stone-50"><tr><th class="th min-w-[190px]">Module</th>@foreach($cols as $c)<th class="th text-center">{{ $labels[$c] ?? $c }}</th>@endforeach<th class="th text-center no-print">Row</th></tr></thead>
             <tbody>
             @foreach($matrix as $key => $m)
@@ -64,6 +64,31 @@
             @endforeach
             </tbody>
         </table>
+    </div>
+    {{-- Phones: one card per module, tap targets instead of a wide table (same state as the table above) --}}
+    <div class="space-y-2 md:hidden">
+        @foreach($matrix as $key => $m)
+            <div class="rounded-xl border border-stone-200 p-3" x-show="visible('{{ $key }}', @js($m['label']), @js(array_values($m['cells'])))">
+                <div class="mb-2 flex items-center justify-between gap-2">
+                    <div class="font-bold text-maroon-800">{{ $m['label'] }}</div>
+                    <button type="button" x-show="editable" class="shrink-0 rounded-full border border-saffron-600 px-3 py-1 text-xs font-bold text-saffron-700" @click="row(@js(array_values($m['cells'])))">Select module</button>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    @foreach($m['cells'] as $a => $n)
+                        @if($mode === 'role')
+                            <label class="flex min-h-11 items-center gap-2 rounded-lg border border-stone-200 px-3 py-2 text-sm font-semibold" :class="state['{{ $n }}'] === 'allow' ? 'border-green-600 bg-green-50 text-green-800' : ''">
+                                <input type="checkbox" class="h-5 w-5 shrink-0 accent-saffron-600" :checked="state['{{ $n }}'] === 'allow'" :disabled="!can('{{ $n }}')" @change="state['{{ $n }}'] = $event.target.checked ? 'allow' : ''">
+                                <span class="min-w-0 break-words">{{ $labels[$a] ?? $a }}</span>
+                            </label>
+                        @else
+                            <button type="button" :disabled="!editable" @click="cycle('{{ $n }}')" class="flex min-h-11 items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-sm font-semibold" :class="cls('{{ $n }}')">
+                                <span class="min-w-0 break-words">{{ $labels[$a] ?? $a }}</span><span class="shrink-0 font-bold" x-text="sym('{{ $n }}')"></span>
+                            </button>
+                        @endif
+                    @endforeach
+                </div>
+            </div>
+        @endforeach
     </div>
     {{-- Values submitted to the server. They are re-validated server-side; this UI is only a convenience. --}}
     <template x-if="mode === 'role'"><div><template x-for="(v, n) in state" :key="n"><input type="hidden" name="permissions[]" :value="n" :disabled="v !== 'allow'"></template></div></template>

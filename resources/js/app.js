@@ -10,6 +10,35 @@ import {
 
 window.Alpine = Alpine;
 
+/* ---------------- PWA: install prompt, standalone mode, service worker ---------------- */
+const standalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+if (standalone()) document.documentElement.classList.add('is-standalone');
+let deferredInstall = null;
+Alpine.store('pwa', {
+    canInstall: false,
+    standalone: standalone(),
+    ios: /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream,
+    async install() {
+        if (!deferredInstall) return;
+        deferredInstall.prompt();
+        await deferredInstall.userChoice.catch(() => {});
+        deferredInstall = null;
+        this.canInstall = false;
+    },
+});
+window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstall = e;
+    Alpine.store('pwa').canInstall = !standalone();
+});
+window.addEventListener('appinstalled', () => { deferredInstall = null; Alpine.store('pwa').canInstall = false; });
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        const url = document.querySelector('meta[name="sw-url"]')?.content;
+        if (url) navigator.serviceWorker.register(url, { scope: new URL('./', url).pathname }).catch(() => {});
+    });
+}
+
 /* Countdown: <div x-data="countdown('2027-03-13T16:00:00+05:30')"> */
 Alpine.data('countdown', (target) => ({
     d: 0, h: 0, m: 0, s: 0, over: false, t: null,
@@ -33,8 +62,27 @@ const icons = {
     FileSpreadsheet, Languages, Lock, Info, Home, Filter, RotateCcw, ListChecks, Key, Link,
 };
 const paint = () => createIcons({ icons, attrs: { 'stroke-width': 2 } });
+/* Admin tables turn into stacked cards on phones: copy each header text onto its cells (CSS does the rest). */
+const cardTables = () => document.querySelectorAll('main table:not([data-no-cards])').forEach((t) => {
+    if (t.dataset.cards) return;
+    t.dataset.cards = '1';
+    const heads = [...t.querySelectorAll('thead th')].map((h) => h.textContent.trim());
+    if (!heads.length) return;
+    t.classList.add('rtable');
+    t.querySelectorAll('tbody tr').forEach((tr) => [...tr.children].forEach((td, i) => {
+        if (td.tagName === 'TD' && heads[i] && td.colSpan === 1) td.setAttribute('data-label', heads[i]);
+    }));
+});
+
 document.addEventListener('DOMContentLoaded', () => {
     paint();
+    cardTables();
+    // icons inside Alpine templates (x-if / x-show sheets) appear later: repaint when new ones are added
+    let t = null;
+    new MutationObserver((muts) => {
+        if (!muts.some((m) => [...m.addedNodes].some((n) => n.nodeType === 1 && (n.matches?.('[data-lucide]') || n.querySelector?.('[data-lucide]'))))) return;
+        clearTimeout(t); t = setTimeout(paint, 30);
+    }).observe(document.body, { childList: true, subtree: true });
     // scroll reveal
     const io = 'IntersectionObserver' in window
         ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.12 })

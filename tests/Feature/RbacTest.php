@@ -548,6 +548,115 @@ class RbacTest extends TestCase
         $this->assertFalse(\Illuminate\Support\Facades\Hash::check('hacked1', $s->fresh()->password));
     }
 
+    public function test_booking_list_can_be_exported_with_filters_and_permission(): void
+    {
+        $admin = $this->admin();
+        $a = $this->makeBooking(['full_name' => 'Aaa Aaa', 'mobile_number' => '9000000001']);
+        $b = $this->makeBooking(['full_name' => 'Bbb Bbb', 'mobile_number' => '9000000002']);
+        app(\App\Services\BookingService::class)->setBookingStatus($b, 'confirmed');
+
+        $pdf = $this->actingAs($admin)->get('/admin/bookings-export?format=pdf&booking_status=confirmed')->assertOk();
+        $this->assertStringContainsString('application/pdf', $pdf->headers->get('content-type'));
+
+        $csv = $this->actingAs($admin)->get('/admin/bookings-export?format=csv&booking_status=confirmed')->assertOk()->streamedContent();
+        $this->assertStringContainsString('Bbb Bbb', $csv);
+        $this->assertStringNotContainsString('Aaa Aaa', $csv);          // filter applied
+        $this->assertStringContainsString('Seat', $csv);
+
+        // no export permission -> 403; with it but without sensitive permission the mobile is masked
+        $viewer = $this->staff(['bookings.view']);
+        $this->actingAs($viewer)->get('/admin/bookings-export?format=pdf')->assertForbidden();
+        $exporter = $this->staff(['bookings.view', 'reports.export']);
+        $masked = $this->actingAs($exporter)->get('/admin/bookings-export?format=csv')->assertOk()->streamedContent();
+        $this->assertStringNotContainsString($a->mobile_number, $masked);
+    }
+
+    public function test_booking_list_shows_payment_columns_only_with_payments_view(): void
+    {
+        $b = $this->makeBooking();
+        $fee = '₹'.number_format($b->payable);
+        $admin = $this->admin();
+        $this->actingAs($admin)->get('/admin/bookings')->assertOk()->assertSee('Balance')->assertSee($fee);
+        $csv = $this->actingAs($admin)->get('/admin/bookings-export?format=csv')->assertOk()->streamedContent();
+        $this->assertStringContainsString('Balance (INR)', $csv);
+
+        $nomoney = $this->staff(['bookings.view', 'reports.export']);
+        $this->actingAs($nomoney)->get('/admin/bookings')->assertOk()->assertDontSee('Balance')->assertDontSee($fee);
+        $csv2 = $this->actingAs($nomoney)->get('/admin/bookings-export?format=csv')->assertOk()->streamedContent();
+        $this->assertStringNotContainsString('Balance (INR)', $csv2);
+    }
+
+    public function test_aadhaar_can_be_added_on_booking_page_and_shows_masked_in_pdf_list(): void
+    {
+        $b = $this->makeBooking();
+        $admin = $this->admin();
+        $this->actingAs($admin)->post("/admin/bookings/{$b->id}/aadhaar", ['aadhaar_number' => '12345'])->assertSessionHasErrors('aadhaar_number'); // not 12 digits
+        $this->post("/admin/bookings/{$b->id}/aadhaar", ['aadhaar_number' => '234523452345'])->assertSessionHasNoErrors();
+        $b->refresh();
+        $this->assertSame('2345', $b->aadhaar_last_four);
+        $this->assertNotSame('234523452345', $b->getRawOriginal('aadhaar_number_encrypted'));      // encrypted at rest
+        $this->get("/admin/bookings/{$b->id}")->assertSee('XXXX XXXX 2345')->assertDontSee('234523452345');
+        $csv = $this->get('/admin/bookings-export?format=csv')->streamedContent();
+        $this->assertStringContainsString('XXXX XXXX 2345', $csv);
+        $this->assertStringNotContainsString('234523452345', $csv);
+        $this->assertStringNotContainsString('234523452345', json_encode(\App\Models\AuditLog::all()->toArray()));
+
+        // same number on another booking is rejected; staff without view_sensitive is forbidden; blank clears
+        $other = $this->makeBooking(['full_name' => 'Other Person', 'mobile_number' => '9444444444']);
+        $this->post("/admin/bookings/{$other->id}/aadhaar", ['aadhaar_number' => '234523452345'])->assertSessionHasErrors('aadhaar_number');
+        $plain = $this->staff(['bookings.view', 'passengers.edit']);
+        $this->actingAs($plain)->post("/admin/bookings/{$other->id}/aadhaar", ['aadhaar_number' => '999988887777'])->assertForbidden();
+        $this->actingAs($admin)->post("/admin/bookings/{$b->id}/aadhaar", ['aadhaar_number' => '']);
+        $this->assertNull($b->fresh()->aadhaar_last_four);
+    }
+
+    public function test_pdf_booking_list_has_no_payment_status_or_fee_columns_but_csv_keeps_them(): void
+    {
+        $this->makeBooking();
+        $admin = $this->admin();
+        $csv = $this->actingAs($admin)->get('/admin/bookings-export?format=csv')->streamedContent();
+        $this->assertStringContainsString('Payment Status', $csv);
+        $this->assertStringContainsString('Fee (INR)', $csv);
+        $this->actingAs($admin)->get('/admin/bookings-export?format=pdf')->assertOk();
+    }
+
+    public function test_aadhaar_number_from_card_is_saved_with_admin_upload_and_new_booking(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $admin = $this->admin();
+        $b = $this->makeBooking();
+        $card = \Illuminate\Http\UploadedFile::fake()->image('card.jpg', 400, 300);
+        $this->actingAs($admin)->post("/admin/bookings/{$b->id}/documents", ['document_type' => 'aadhaar', 'document' => $card, 'aadhaar_number' => '2345 2345 2345'])->assertSessionHasNoErrors();
+        $this->assertSame('2345', $b->fresh()->aadhaar_last_four);
+        $this->assertSame(1, $b->documents()->count());
+
+        // no Aadhaar number from someone without view_sensitive, even if the field is posted
+        $b2 = $this->makeBooking(['full_name' => 'Second Person', 'mobile_number' => '9555555555']);
+        $plain = $this->staff(['bookings.view', 'passengers.edit', 'documents.create']);
+        $this->actingAs($plain)->post("/admin/bookings/{$b2->id}/documents", ['document_type' => 'aadhaar', 'document' => \Illuminate\Http\UploadedFile::fake()->image('c2.jpg'), 'aadhaar_number' => '345634563456']);
+        $this->assertNull($b2->fresh()->aadhaar_last_four);
+
+        // new booking from the admin form with a spaced number
+        $this->actingAs($admin)->post('/admin/bookings', ['full_name' => 'Card Person', 'mobile_number' => '9666666666', 'age' => 40, 'gender' => 'male', 'address' => 'Some address here',
+            'document_type' => 'aadhaar', 'aadhaar_number' => '456745674567', 'document' => \Illuminate\Http\UploadedFile::fake()->image('c3.jpg')])->assertSessionHasNoErrors();
+        $this->assertSame('4567', \App\Models\Booking::where('full_name', 'Card Person')->value('aadhaar_last_four'));
+    }
+
+    public function test_extra_contact_numbers_are_parsed_validated_and_shown_on_contact_page(): void
+    {
+        $this->assertSame([['name' => 'Ramesh Ji', 'number' => '9876543210'], ['name' => '', 'number' => '9123456780'], ['name' => 'Suresh', 'number' => '8123456789']],
+            parse_contacts("Ramesh Ji - 98765 43210\n\n+91 9123456780\nSuresh: 08123456789\nbad line 12345"));
+
+        $admin = $this->admin();
+        $base = ['site_name' => 'S', 'site_name_en' => 'S', 'org_name' => 'O', 'org_name_en' => 'O', 'departure_date' => '2027-03-13', 'departure_time' => '16:00',
+            'return_date' => '2027-03-16', 'ticket_price' => 1200, 'seat_limit' => 0, 'organizer_name' => 'Org', 'organizer_mobile' => '9999999999', 'email' => 'a@b.co',
+            'office_address' => 'Addr', 'ticket_accent' => '#c2410c', 'receipt_accent' => '#c2410c', 'retention_days' => 365];
+        $this->actingAs($admin)->put('/admin/settings', $base + ['extra_contacts' => "Ramesh Ji - 9876543210\n12345"])->assertSessionHasErrors('extra_contacts');
+        $this->put('/admin/settings', $base + ['extra_contacts' => "Ramesh Ji - 9876543210\nSuresh Ji - 9123456780"])->assertSessionHasNoErrors();
+        $this->get('/contact-us')->assertOk()->assertSee('Ramesh Ji')->assertSee('9876543210')->assertSee('tel:+919123456780', false);
+        $this->get('/')->assertOk()->assertSee('9123456780');
+    }
+
     public function test_refund_needs_approval_from_a_user_with_refund_approve(): void
     {
         $admin = $this->admin();

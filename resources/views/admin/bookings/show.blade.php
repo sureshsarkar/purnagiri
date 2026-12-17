@@ -8,6 +8,7 @@
 <div class="mb-4 flex flex-wrap gap-2 no-print">
     @can('update', $booking)<a class="btn btn-ghost btn-sm" href="{{ route('admin.bookings.edit', $booking) }}">Edit details</a>@endcan
     @can('ticket', $booking)<a class="btn btn-ghost btn-sm" target="_blank" href="{{ route('admin.bookings.ticket', $booking) }}">Download / Print ticket</a>@endcan
+    @if($booking->booking_status !== 'cancelled')@can('ticketDownload', $booking)<a class="btn btn-gold btn-sm" target="_blank" href="{{ route('admin.bookings.idcard', $booking) }}">🆔 Download ID Card</a>@endcan @endif
     @if($sens)<a class="btn btn-ghost btn-sm" href="tel:{{ $booking->mobile_number }}">📞 Call</a>
     <a class="btn btn-ghost btn-sm" target="_blank" href="https://wa.me/91{{ $booking->mobile_number }}">WhatsApp</a>@endif
     @if($booking->booking_status !== 'confirmed') @can('confirm', $booking)<form method="POST" action="{{ route('admin.bookings.confirm', $booking) }}">@csrf<button class="btn btn-sm bg-green-600 text-white">Confirm booking</button></form>@endcan @endif
@@ -17,7 +18,7 @@
 </div>
 
 <div class="grid gap-4 lg:grid-cols-3">
-    <div class="space-y-4 lg:col-span-2">
+    <div class="min-w-0 space-y-4 lg:col-span-2">
         <section class="rounded-xl bg-white p-5 shadow-sm">
             <h2 class="mb-3 font-bold text-maroon-800">Passenger</h2>
             <dl class="grid gap-3 sm:grid-cols-2">
@@ -25,6 +26,17 @@
                     <div><dt class="text-xs font-bold uppercase text-stone-500">{{ $k }}</dt><dd class="font-semibold">{{ $v }}</dd></div>
                 @endforeach
                 <div class="sm:col-span-2"><dt class="text-xs font-bold uppercase text-stone-500">Address</dt><dd>{{ $booking->address }}</dd></div>
+                @if($me->hasAccess('documents.view_sensitive') && $me->can('update', $booking))
+                <div class="sm:col-span-2 border-t pt-3 no-print">
+                    <form method="POST" action="{{ route('admin.bookings.aadhaar', $booking) }}" class="flex flex-wrap items-end gap-2">@csrf
+                        <div class="min-w-[14rem] flex-1"><label class="label">Aadhaar number {{ $booking->masked_aadhaar ? '(saved: '.$booking->masked_aadhaar.')' : '(not added)' }}</label>
+                            <input class="field" name="aadhaar_number" inputmode="numeric" maxlength="12" pattern="[0-9]{12}" placeholder="12 अंक — खाली छोड़कर Save करने पर हट जाएगा" autocomplete="off" value="{{ old('aadhaar_number') }}">
+                            @error('aadhaar_number')<p class="mt-1 text-xs text-red-700">{{ $message }}</p>@enderror</div>
+                        <button class="btn btn-ghost btn-sm">{{ $booking->masked_aadhaar ? 'Update Aadhaar' : 'Add Aadhaar' }}</button>
+                    </form>
+                    <p class="mt-1 text-xs text-stone-500">Stored encrypted; only the last 4 digits are ever shown (page, ticket, PDF lists).</p>
+                </div>
+                @endif
                 <div><dt class="text-xs font-bold uppercase text-stone-500">Booking status</dt><dd><x-badge type="booking" :value="$booking->booking_status"/></dd></div>
                 @if($showPay)<div><dt class="text-xs font-bold uppercase text-stone-500">Payment status</dt><dd><x-badge type="payment" :value="$booking->payment_status"/></dd></div>@endif
             </dl>
@@ -93,7 +105,7 @@
         </section>
     </div>
 
-    <div class="space-y-4">
+    <div class="min-w-0 space-y-4">
         @if($showPay)
         <section class="rounded-xl bg-white p-5 shadow-sm">
             <h2 class="mb-3 font-bold text-maroon-800">Fee &amp; balance</h2>

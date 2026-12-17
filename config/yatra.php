@@ -47,6 +47,7 @@ return [
         'bookings_enabled' => '1',
         'organizer_name' => 'आयोजन समिति',
         'organizer_mobile' => '9999999999',
+        'extra_contacts' => '',        // more phone numbers for the Contact page, one per line: "Name - 9876543210"
         'whatsapp_number' => '919999999999',
         'email' => 'info@example.com',
         'office_address' => 'कार्यालय का पता यहाँ दर्ज करें',

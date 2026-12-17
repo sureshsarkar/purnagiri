@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\PublicController;
+use App\Http\Controllers\PwaController;
 use App\Http\Controllers\StatusController;
 use Illuminate\Support\Facades\Route;
 
@@ -16,6 +17,11 @@ Route::get('/contact-us', [PublicController::class, 'contact'])->name('contact')
 Route::get('/page/{page}', [PublicController::class, 'page'])->name('page');
 Route::get('/lang/{locale}', [PublicController::class, 'locale'])->name('locale');
 Route::get('/sitemap.xml', [PublicController::class, 'sitemap'])->name('sitemap');
+
+/* PWA: installable app support */
+Route::get('/manifest.webmanifest', [PwaController::class, 'manifest'])->name('pwa.manifest');
+Route::get('/sw.js', [PwaController::class, 'worker'])->name('pwa.worker');
+Route::get('/offline', [PwaController::class, 'offline'])->name('pwa.offline');
 
 Route::get('/book-ticket', [BookingController::class, 'create'])->name('booking.create');
 Route::post('/book-ticket', [BookingController::class, 'store'])->middleware('throttle:booking-submit')->name('booking.store');
@@ -62,6 +68,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('bookings/list/{scope}', [Admin\BookingAdminController::class, 'index'])->whereIn('scope', ['passengers', 'confirmed', 'pending', 'cancelled'])->name('bookings.scope');
             Route::get('bookings/{booking}', [Admin\BookingAdminController::class, 'show'])->name('bookings.show')->whereNumber('booking');
         });
+        Route::get('bookings-id-cards', [Admin\BookingAdminController::class, 'idCards'])->name('bookings.idcards')->middleware('perm:tickets.download');
+        Route::get('bookings-export', [Admin\BookingAdminController::class, 'export'])->name('bookings.export')->middleware('can:reports.export');
         Route::get('bookings/create', [Admin\BookingAdminController::class, 'create'])->name('bookings.create')->middleware('can:bookings.create');
         Route::post('bookings', [Admin\BookingAdminController::class, 'store'])->name('bookings.store')->middleware('can:bookings.create');
         Route::get('bookings/{booking}/edit', [Admin\BookingAdminController::class, 'edit'])->name('bookings.edit')->middleware('perm:passengers.edit,bookings.edit');
@@ -70,8 +78,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('bookings/{booking}/confirm', [Admin\BookingAdminController::class, 'confirm'])->name('bookings.confirm')->middleware('can:bookings.confirm');
         Route::post('bookings/{booking}/cancel', [Admin\BookingAdminController::class, 'cancel'])->name('bookings.cancel')->middleware('can:bookings.cancel');
         Route::delete('bookings/{booking}', [Admin\BookingAdminController::class, 'destroy'])->name('bookings.destroy')->middleware('can:bookings.delete');
+        Route::post('bookings/{booking}/aadhaar', [Admin\BookingAdminController::class, 'setAadhaar'])->name('bookings.aadhaar')->middleware('perm:passengers.edit,bookings.edit');
         Route::post('bookings/{booking}/documents', [Admin\BookingAdminController::class, 'uploadDocument'])->name('bookings.documents.upload')->middleware('perm:documents.create,documents.edit');
         Route::post('bookings/{booking}/archive', [Admin\BookingAdminController::class, 'archive'])->name('bookings.archive')->middleware('can:bookings.archive');
+        Route::get('bookings/{booking}/id-card', [Admin\IdCardController::class, 'show'])->name('bookings.idcard')->middleware('perm:tickets.download');
         Route::get('bookings/{booking}/ticket', [Admin\BookingAdminController::class, 'ticket'])->name('bookings.ticket')->middleware('perm:tickets.download,tickets.print');
 
         // Payments, refunds & receipts

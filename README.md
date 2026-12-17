@@ -95,6 +95,28 @@ Cancelled and deleted bookings hold **no** seat, and everyone after them moves u
 The numbers are recalculated by `App\Services\SeatService` on every create / status change / delete / restore. If you ever change data directly in the database, run `php artisan yatra:renumber-seats`.
 Because numbers move, tell passengers the seat is final only when the committee confirms it. Printed tickets keep the number they had when printed.
 
+## 6-c. Mobile app experience (PWA)
+
+The whole site and the admin panel are mobile-first and installable like an app.
+
+- **Phones:** sticky header, an app-style bottom navigation (Home / Schedule / Book / Status / More) on the public site, and a permission-aware quick bar (Dashboard / Bookings / New booking / Payments / Menu) in the admin. The admin quick bar only shows shortcuts the signed-in user is allowed to use.
+- **Admin tables** turn into stacked cards on phones; the permission matrix becomes one tap-friendly card per module (same state as the desktop table). Filter bars use two columns.
+- **Install:** `/manifest.webmanifest` (standalone display, maroon theme colour, 192/512/maskable icons, home-screen shortcuts), iOS home-screen icon and launch screens. Chrome/Android shows an *Install app* button in the *More* / *Menu* sheet; on iPhone use Safari → Share → *Add to Home Screen*.
+- **Service worker** (`/sw.js`, served by Laravel so it works on a domain root and under a sub-folder): caches only static files (built CSS/JS/fonts, images, icons). HTML pages are never cached, and `/admin`, tickets, receipts, status pages, downloads and PDFs are explicitly excluded. When offline it shows `/offline`. A service worker needs **HTTPS** in production (localhost is allowed).
+- **Icons/splash** live in `public/pwa/`. To use your own artwork replace those PNG files (keep the names and sizes). The icon and splash use the Mata Rani illustration.
+- After changing CSS/JS run `npm run build`; the service worker version changes automatically with each build.
+
+## 6-d. Yatri ID cards
+
+Every non-cancelled booking can have a printable ID card (92 × 130 mm, lanyard style, front + back).
+
+- **One passenger:** open the booking → **🆔 Download ID Card**, or **ID Card** in the bookings list.
+- **Many / all passengers:** **All Bookings** (and the Confirmed / Pending lists) → **🆔 ID Cards (n)**. It follows the filters currently applied (search, gender, status, dates). Choose *A4 sheet* (2 passengers per page; each passenger's FRONT and BACK sit side by side on one row, with corner crop marks, so you can cut, fold and paste back to back) or *One card per page* (card printers). A PDF holds at most 100 cards; larger lists get one menu entry per block.
+- **Front:** Yatra name + logo, Mata Rani image, seat number, booking and payment status, passenger name, booking token, mobile, age/gender, **masked** Aadhaar (last 4 digits), departure date/time, verification QR, signature line. **Back:** Yatra schedule, address, instructions, organiser contact.
+- The logo and the Mata Rani image come from *Website Settings*. The full Aadhaar number and the uploaded document are never printed.
+- Needs the `tickets.download` permission and respects each staff member's data scope. Every download is written to the audit log. Cancelled bookings are skipped.
+- Add `&format=html` to either URL for a browser-printable preview.
+
 ## 6a. Staff, roles & permissions (RBAC)
 
 The Super Admin controls everything from **Staff & Access Control** in the admin sidebar. Nothing is hard-coded: modules, permissions, roles, per-staff overrides and record scopes all live in MySQL and are enforced on every request.

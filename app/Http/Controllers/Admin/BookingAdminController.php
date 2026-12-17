@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Services\ActivityLogger;
+use App\Services\ExportService;
 use App\Services\BookingService;
 use App\Services\PaymentService;
 use App\Services\PdfService;
@@ -18,7 +19,7 @@ class BookingAdminController extends Controller
     public function __construct(private BookingService $bookings) {}
 
     /** Shared by All / Registered / Confirmed / Pending / Cancelled lists. Always restricted to the user's data scope. */
-    public function index(Request $request, ?string $scope = null)
+    private function filtered(Request $request, ?string $scope)
     {
         $user = $request->user();
         $q = Booking::query()->visibleTo($user);
@@ -36,17 +37,115 @@ class BookingAdminController extends Controller
             ->when($request->filled('from'), fn ($x) => $x->whereDate('created_at', '>=', $request->from))
             ->when($request->filled('to'), fn ($x) => $x->whereDate('created_at', '<=', $request->to));
 
+        return $q;
+    }
+
+    public function index(Request $request, ?string $scope = null)
+    {
+        $user = $request->user();
+        $q = $this->filtered($request, $scope);
         $sort = in_array($request->input('sort'), ['id', 'seat_number', 'full_name', 'age', 'created_at', 'booking_status', 'payment_status'], true) ? $request->input('sort') : 'id';
         $dir = $request->input('dir') === 'asc' ? 'asc' : 'desc';
         $q->orderBy($sort, $dir);
 
         $titles = [null => 'सभी बुकिंग', 'confirmed' => 'पुष्ट बुकिंग', 'pending' => 'लंबित बुकिंग (Registered)', 'cancelled' => 'रद्द बुकिंग', 'passengers' => 'पंजीकृत यात्री'];
 
+        $idCardCount = $user->hasAccess('tickets.download') ? (clone $q)->where('booking_status', '!=', 'cancelled')->count() : 0;
+
         return view('admin.bookings.index', [
+            'idCardCount' => $idCardCount,
             'bookings' => $q->paginate(25)->withQueryString(),
             'scope' => $scope, 'title' => $titles[$scope] ?? $titles[null], 'sort' => $sort, 'dir' => $dir,
             'canSensitive' => $user->hasAccess('passengers.view_sensitive'),
         ]);
+    }
+
+    /**
+     * Download the list exactly as filtered on screen (same search / filters / sort / data scope) as PDF, Excel or CSV.
+     * Needs reports.export. Never includes Aadhaar numbers or documents; mobile numbers are masked without passengers.view_sensitive.
+     */
+    public function export(Request $request, ExportService $export, ?string $scope = null)
+    {
+        $user = $request->user();
+        abort_unless($user->hasAccess('reports.export'), 403);
+        $format = in_array($request->input('format'), ['pdf', 'xlsx', 'csv'], true) ? $request->input('format') : 'pdf';
+        $scope = in_array($request->input('scope'), ['passengers', 'confirmed', 'pending', 'cancelled'], true) ? $request->input('scope') : null;
+
+        $q = $this->filtered($request, $scope);
+        $sort = in_array($request->input('sort'), ['id', 'seat_number', 'full_name', 'age', 'created_at', 'booking_status', 'payment_status'], true) ? $request->input('sort') : 'seat_number';
+        $dir = $request->input('dir') === 'desc' ? 'desc' : 'asc';
+        $sort === 'seat_number' ? $q->orderByRaw('seat_number is null')->orderBy('seat_number', $dir) : $q->orderBy($sort, $dir);
+        $bookings = $q->orderBy('id')->get();
+
+        $sens = $user->hasAccess('passengers.view_sensitive');
+        $mobile = fn ($m) => $sens ? $m : substr($m, 0, 2).'******'.substr($m, -2);
+        $money = $user->hasAccess('payments.view'); // paid / balance only for users allowed to see payments
+        $idCol = $user->hasAccess('documents.view_sensitive'); // masked Aadhaar column (never the full number)
+        $pdf = $format === 'pdf'; // the PDF is the compact printable sheet: no payment-status / fee columns
+
+        // [header => value-callback]; the same list drives headers and rows so they can never drift apart.
+        $cols = ['#' => fn ($b, $i) => $i + 1, 'Seat' => fn ($b) => $b->seat_label ?? '-', 'Booking Token' => fn ($b) => $b->booking_token,
+            'Passenger' => fn ($b) => $b->full_name, 'Mobile' => fn ($b) => $mobile($b->mobile_number), 'Age' => fn ($b) => $b->age, 'Gender' => fn ($b) => $b->gender_label];
+        if ($idCol) {
+            $cols['Aadhaar'] = fn ($b) => $b->masked_aadhaar ?? '-';
+        }
+        $cols['Address'] = fn ($b) => preg_replace('/\s+/', ' ', $b->address);
+        $cols['Booked On'] = fn ($b) => $b->created_at->format('d-m-Y');
+        $cols['Booking Status'] = fn ($b) => $b->booking_status_label;
+        if (! $pdf) {
+            $cols['Payment Status'] = fn ($b) => $b->payment_status_label;
+        }
+        if ($money) {
+            if (! $pdf) {
+                $cols['Fee (INR)'] = fn ($b) => number_format($b->payable, 2, '.', '');
+            }
+            $cols['Paid (INR)'] = fn ($b) => number_format($b->net_paid, 2, '.', '');
+            $cols['Balance (INR)'] = fn ($b) => number_format($b->balance, 2, '.', '');
+        }
+        $headers = array_keys($cols);
+        $rows = $bookings->values()->map(fn ($b, $i) => array_map(fn ($f) => $f($b, $i), array_values($cols)))->all();
+
+        AuditLog::record('report.exported', null, ['type' => 'booking_list', 'format' => $format, 'rows' => count($rows)]);
+        $titles = [null => 'All Bookings', 'confirmed' => 'Confirmed Bookings', 'pending' => 'Pending Bookings', 'cancelled' => 'Cancelled Bookings', 'passengers' => 'Registered Passengers'];
+
+        return $export->download($format, $titles[$scope] ?? $titles[null], $headers, $rows, 'bookings-'.now()->format('Ymd-His'), 'booking_list');
+    }
+
+    /**
+     * Add / change / clear the passenger's Aadhaar number from the booking page.
+     * Needs the right to edit the booking AND documents.view_sensitive (it is sensitive personal data). The number is stored encrypted,
+     * only the last four digits are ever displayed, and the audit log records the action but never the number.
+     */
+    public function setAadhaar(Request $request, Booking $booking)
+    {
+        Gate::authorize('update', $booking);
+        abort_unless($request->user()->hasAccess('documents.view_sensitive'), 403);
+        $request->merge(['aadhaar_number' => preg_replace('/\D/', '', (string) $request->input('aadhaar_number'))]);
+        $data = $request->validate(['aadhaar_number' => ['nullable', 'digits:12']], ['aadhaar_number.digits' => 'आधार नंबर 12 अंकों का होना चाहिए।']);
+        $number = $data['aadhaar_number'] ?: null;
+
+        if ($error = $this->storeAadhaar($booking, $number, $request->user()->id)) {
+            return back()->withErrors(['aadhaar_number' => $error])->withInput();
+        }
+
+        return back()->with('success', $number ? 'आधार नंबर सुरक्षित हो गया।' : 'आधार नंबर हटा दिया गया।');
+    }
+
+    /** Save (or clear) the Aadhaar number: encrypted, last four kept for masking, hash for duplicate detection. Returns an error message or null. */
+    private function storeAadhaar(Booking $booking, ?string $number, int $userId): ?string
+    {
+        if ($number && Booking::where('id', '!=', $booking->id)->where('booking_status', '!=', 'cancelled')->where('identity_hash', BookingService::identityHash($number))->exists()) {
+            return 'यह आधार नंबर किसी अन्य बुकिंग में पहले से दर्ज है।';
+        }
+        $booking->forceFill([
+            'aadhaar_number_encrypted' => $number ? \Illuminate\Support\Facades\Crypt::encryptString($number) : null,
+            'aadhaar_last_four' => $number ? substr($number, -4) : null,
+            'identity_hash' => $number ? BookingService::identityHash($number) : null,
+            'updated_by' => $userId,
+        ])->save();
+        AuditLog::record($number ? 'aadhaar.saved' : 'aadhaar.cleared', $booking, []);
+
+        return null;
     }
 
     public function create()
@@ -56,6 +155,7 @@ class BookingAdminController extends Controller
 
     public function store(Request $request)
     {
+        $request->merge(['aadhaar_number' => preg_replace('/\D/', '', (string) $request->input('aadhaar_number'))]); // the card reader fills "2345 2345 2345"
         $data = $request->validate($this->rules(), $this->messages());
         $user = $request->user();
 
@@ -68,6 +168,9 @@ class BookingAdminController extends Controller
         if (! $user->hasAccess('documents.create')) {
             $file = null;
             unset($data['document'], $data['aadhaar_number'], $data['document_type']);
+        }
+        if (! $user->hasAccess('documents.view_sensitive')) {
+            unset($data['aadhaar_number']); // an Aadhaar number is sensitive: only for people allowed to handle it
         }
 
         $booking = $this->bookings->create($data, $file, byAdmin: true);
@@ -122,10 +225,13 @@ class BookingAdminController extends Controller
     public function uploadDocument(Request $request, Booking $booking)
     {
         Gate::authorize('update', $booking);
+        $request->merge(['aadhaar_number' => preg_replace('/\D/', '', (string) $request->input('aadhaar_number'))]);
         $request->validate([
+            'aadhaar_number' => ['nullable', 'digits:12'],
             'document_type' => ['required', Rule::in(array_keys(config('yatra.identity_types')))],
             'document' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'mimetypes:image/jpeg,image/png,application/pdf', 'max:5120'],
         ], [
+            'aadhaar_number.digits' => 'आधार नंबर 12 अंकों का होना चाहिए।',
             'document.required' => 'कृपया फ़ाइल चुनें।',
             'document.mimes' => 'केवल JPG, JPEG, PNG अथवा PDF फ़ाइल स्वीकार की जाती है।',
             'document.mimetypes' => 'केवल JPG, JPEG, PNG अथवा PDF फ़ाइल स्वीकार की जाती है।',
@@ -152,7 +258,14 @@ class BookingAdminController extends Controller
         $booking->update(['updated_by' => $user->id]);
         AuditLog::record($existing->isEmpty() ? 'document.added' : 'document.replaced', $booking, ['document_id' => $doc->id, 'type' => $type]);
 
-        return back()->with('success', $existing->isEmpty() ? 'दस्तावेज़ जोड़ दिया गया।' : 'दस्तावेज़ बदल दिया गया।');
+        // Aadhaar number read from the uploaded card (or typed): saved with the document, only for people allowed to handle Aadhaar numbers.
+        $note = null;
+        $number = $request->input('aadhaar_number') ?: null;
+        if ($number && $type === 'aadhaar' && $user->hasAccess('documents.view_sensitive')) {
+            $note = $this->storeAadhaar($booking, $number, $user->id) ?? 'आधार नंबर भी सुरक्षित हो गया।';
+        }
+
+        return back()->with('success', ($existing->isEmpty() ? 'दस्तावेज़ जोड़ दिया गया।' : 'दस्तावेज़ बदल दिया गया।').($note ? ' '.$note : ''));
     }
 
     public function status(Request $request, Booking $booking)
@@ -215,6 +328,31 @@ class BookingAdminController extends Controller
         AuditLog::record('ticket.downloaded', $booking);
 
         return $pdf->ticket($booking)->stream('Yatra-Ticket-'.$booking->booking_token.'.pdf');
+    }
+
+    /**
+     * ID cards for the passengers in the current list/filter (cancelled bookings are skipped).
+     * ?layout=sheet (4 per A4, front/back pages alternate for duplex) | single (one card per page)
+     * ?part=N downloads the N-th block of IdCardService::CHUNK cards. ?format=html = printable browser page.
+     */
+    public function idCards(Request $request, \App\Services\IdCardService $cards)
+    {
+        $q = $this->filtered($request, $request->input('scope') ?: null)->where('booking_status', '!=', 'cancelled')
+            ->orderByRaw('seat_number is null')->orderBy('seat_number')->orderBy('id');
+        $total = (clone $q)->count();
+        abort_if($total === 0, 404, 'कोई यात्री नहीं मिला।');
+
+        $part = max(1, (int) $request->input('part', 1));
+        $list = $q->skip(($part - 1) * \App\Services\IdCardService::CHUNK)->take(\App\Services\IdCardService::CHUNK)->get();
+        abort_if($list->isEmpty(), 404);
+        $layout = $request->input('layout') === 'single' ? 'single' : 'sheet';
+
+        AuditLog::record('idcards.downloaded', null, ['count' => $list->count(), 'part' => $part, 'layout' => $layout]);
+        if ($request->input('format') === 'html') {
+            return response($cards->html($list, $layout));
+        }
+
+        return $cards->pdf($list, $layout)->stream('Yatra-ID-Cards-'.now()->format('Ymd').'-part'.$part.'.pdf');
     }
 
     /** QR code target: staff scan -> opens the booking (login + record access still required). */
