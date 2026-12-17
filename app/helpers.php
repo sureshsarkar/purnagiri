@@ -41,6 +41,14 @@ if (! function_exists('parse_contacts')) {
     }
 }
 
+if (! function_exists('media_url')) {
+    /** URL of an uploaded public image (served by /media, no storage symlink needed). */
+    function media_url(?string $path): string
+    {
+        return url('media/'.implode('/', array_map('rawurlencode', explode('/', ltrim((string) $path, '/')))));
+    }
+}
+
 if (! function_exists('money')) {
     function money(float|int|string|null $amount): string
     {

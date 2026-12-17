@@ -16,6 +16,6 @@ class Gallery extends Model
 
     public function getUrlAttribute(): string
     {
-        return str_starts_with($this->image, 'images/') ? asset($this->image) : asset('storage/'.$this->image);
+        return str_starts_with($this->image, 'images/') ? asset($this->image) : media_url($this->image);
     }
 }

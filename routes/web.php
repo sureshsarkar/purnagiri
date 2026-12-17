@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CacheClearController;
+use App\Http\Controllers\MediaController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\PwaController;
 use App\Http\Controllers\StatusController;
@@ -21,6 +22,9 @@ Route::get('/sitemap.xml', [PublicController::class, 'sitemap'])->name('sitemap'
 
 /* One-click cache clear for hosts without a terminal (needs CACHE_CLEAR_KEY in .env; no session/DB used) */
 Route::get('/cache/clear-cache', CacheClearController::class)->withoutMiddleware('web')->name('cache.clear');
+
+/* Uploaded public images (logo, banners, photos) - served without the storage symlink */
+Route::get('/media/{path}', MediaController::class)->where('path', '.+')->withoutMiddleware('web')->name('media');
 
 /* PWA: installable app support */
 Route::get('/manifest.webmanifest', [PwaController::class, 'manifest'])->name('pwa.manifest');

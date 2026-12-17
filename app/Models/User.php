@@ -89,6 +89,6 @@ class User extends Authenticatable
 
     public function getPhotoUrlAttribute(): ?string
     {
-        return $this->profile_photo ? asset('storage/'.$this->profile_photo) : null;
+        return $this->profile_photo ? media_url($this->profile_photo) : null;
     }
 }

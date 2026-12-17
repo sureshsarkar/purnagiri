@@ -27,7 +27,7 @@ class Destination extends Model
     public function getBannerUrlAttribute(): string
     {
         return $this->banner_image
-            ? asset('storage/'.$this->banner_image)
+            ? media_url($this->banner_image)
             : asset('images/banner-'.$this->slug.'.svg');
     }
 }

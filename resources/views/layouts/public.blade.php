@@ -15,7 +15,7 @@
     <meta property="og:title" content="{{ $metaTitle }}">
     <meta property="og:description" content="{{ \Illuminate\Support\Str::limit(strip_tags($metaDesc), 160) }}">
     <meta property="og:url" content="{{ url()->current() }}">
-    <meta property="og:image" content="{{ asset($site['banner'] ? 'storage/'.$site['banner'] : 'images/emblem.png') }}">
+    <meta property="og:image" content="{{ $site['banner'] ? media_url($site['banner']) : asset('images/emblem.png') }}">
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
     @include('layouts.partials.pwa-head')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -56,7 +56,7 @@
 <header class="app-sticky sticky top-0 z-40 border-b-4 border-gold-400 bg-white/95 shadow backdrop-blur no-print">
     <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-3 px-4 py-2">
         <a href="{{ route('home') }}" class="flex min-w-0 flex-1 items-center gap-2 sm:flex-none sm:gap-3">
-            <img src="{{ $site['logo'] ? asset('storage/'.$site['logo']) : asset('images/emblem.png') }}" alt="Logo" class="h-11 w-11 shrink-0 rounded-full sm:h-12 sm:w-12" width="48" height="48">
+            <img src="{{ $site['logo'] ? media_url($site['logo']) : asset('images/emblem.png') }}" alt="Logo" class="h-11 w-11 shrink-0 rounded-full sm:h-12 sm:w-12" width="48" height="48">
             <span class="font-display text-[15px] font-bold leading-tight text-maroon-800 sm:text-lg">{{ $site['site_name'] }}</span>
         </a>
         <nav class="order-last hidden w-full items-center justify-center gap-0.5 border-t border-stone-100 pt-1 xl:flex" aria-label="Main">

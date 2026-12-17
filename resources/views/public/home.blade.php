@@ -2,7 +2,7 @@
 @section('content')
 {{-- Hero --}}
 <section class="relative isolate overflow-hidden text-white">
-    <img src="{{ $site['banner'] ? asset('storage/'.$site['banner']) : asset('images/hero-bg.svg') }}" alt="" class="absolute inset-0 -z-10 h-full w-full object-cover" fetchpriority="high">
+    <img src="{{ $site['banner'] ? media_url($site['banner']) : asset('images/hero-bg.svg') }}" alt="" class="absolute inset-0 -z-10 h-full w-full object-cover" fetchpriority="high">
     <div class="absolute inset-0 -z-10 bg-gradient-to-b from-black/40 via-black/20 to-black/60"></div>
     <div class="mx-auto max-w-5xl px-4 py-16 text-center sm:py-24">
         <img src="{{ asset('images/emblem.png') }}" alt="ॐ" class="mx-auto mb-4 h-24 w-24 floaty" width="96" height="96">
