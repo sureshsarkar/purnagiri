@@ -9,6 +9,7 @@
     <div class="card border-deco p-6">
         <div class="grid gap-3 sm:grid-cols-2">
             <div class="rounded-lg bg-cream-2 p-3"><div class="text-xs font-bold text-stone-500">यात्री का नाम</div><div class="font-bold">{{ $limited ? mb_substr($booking->full_name, 0, 2).str_repeat('*', 5) : $booking->full_name }}</div></div>
+            <div class="rounded-lg bg-cream-2 p-3"><div class="text-xs font-bold text-stone-500">सीट नंबर</div><div class="font-mono text-lg font-bold text-maroon-800">{{ $booking->seat_label ?? '—' }}</div></div>
             <div class="rounded-lg bg-cream-2 p-3"><div class="text-xs font-bold text-stone-500">बुकिंग टोकन</div><div class="font-mono font-bold">{{ $booking->booking_token }}</div></div>
             <div class="rounded-lg bg-cream-2 p-3"><div class="text-xs font-bold text-stone-500">बुकिंग स्थिति</div><span class="badge {{ $bc[$booking->booking_status] ?? '' }}">{{ __($booking->booking_status_label) }}</span></div>
             <div class="rounded-lg bg-cream-2 p-3"><div class="text-xs font-bold text-stone-500">भुगतान स्थिति</div><span class="badge {{ $pc[$booking->payment_status] ?? '' }}">{{ __($booking->payment_status_label) }}</span></div>

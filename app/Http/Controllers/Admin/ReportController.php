@@ -97,24 +97,24 @@ class ReportController extends Controller
         };
         $q->when($r->filled('from'), fn ($x) => $x->whereDate('created_at', '>=', $r->from))
             ->when($r->filled('to'), fn ($x) => $x->whereDate('created_at', '<=', $r->to));
-        $type === 'gender' ? $q->orderBy('gender')->orderBy('full_name') : $q->orderBy('id');
+        $type === 'gender' ? $q->orderBy('gender')->orderBy('full_name') : ($type === 'passenger_list' ? $q->orderByRaw('seat_number is null')->orderBy('seat_number')->orderBy('id') : $q->orderBy('id'));
 
         $bookings = $q->get();
         $money = $user->hasAccess('payments.view');
 
         if ($type === 'passenger_list') {
-            $headers = ['#', 'Booking Token', 'Passenger', 'Mobile', 'Age', 'Gender', 'Payment', 'Signature'];
-            $rows = $bookings->values()->map(fn ($b, $i) => [$i + 1, $b->booking_token, $b->full_name, $mobile($b->mobile_number), $b->age, $b->gender_label, $money ? $b->payment_status_label : '-', ''])->all();
+            $headers = ['#', 'Seat', 'Booking Token', 'Passenger', 'Mobile', 'Age', 'Gender', 'Payment', 'Signature'];
+            $rows = $bookings->values()->map(fn ($b, $i) => [$i + 1, $b->seat_label ?? '-', $b->booking_token, $b->full_name, $mobile($b->mobile_number), $b->age, $b->gender_label, $money ? $b->payment_status_label : '-', ''])->all();
 
             return [$headers, $rows];
         }
 
-        $headers = ['#', 'Booking Token', 'Passenger', 'Mobile', 'Age', 'Gender', 'ID (masked)', 'Address', 'Booked On', 'Booking Status'];
+        $headers = ['#', 'Seat', 'Booking Token', 'Passenger', 'Mobile', 'Age', 'Gender', 'ID (masked)', 'Address', 'Booked On', 'Booking Status'];
         if ($money) {
             array_push($headers, 'Payment Status', 'Fee (INR)', 'Paid (INR)', 'Balance (INR)');
         }
         $rows = $bookings->values()->map(function ($b, $i) use ($mobile, $money, $sensitive) {
-            $row = [$i + 1, $b->booking_token, $b->full_name, $mobile($b->mobile_number), $b->age, $b->gender_label, $sensitive ? $b->masked_aadhaar : '-',
+            $row = [$i + 1, $b->seat_label ?? '-', $b->booking_token, $b->full_name, $mobile($b->mobile_number), $b->age, $b->gender_label, $sensitive ? $b->masked_aadhaar : '-',
                 preg_replace('/\s+/', ' ', $b->address), $b->created_at->format('d-m-Y'), $b->booking_status_label];
             if ($money) {
                 array_push($row, $b->payment_status_label, number_format($b->payable, 2, '.', ''), number_format($b->net_paid, 2, '.', ''), number_format($b->balance, 2, '.', ''));

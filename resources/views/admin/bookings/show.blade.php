@@ -21,7 +21,7 @@
         <section class="rounded-xl bg-white p-5 shadow-sm">
             <h2 class="mb-3 font-bold text-maroon-800">Passenger</h2>
             <dl class="grid gap-3 sm:grid-cols-2">
-                @foreach(['Name' => $booking->full_name, 'Mobile' => $sens ? $booking->mobile_number : substr($booking->mobile_number, 0, 2).'******'.substr($booking->mobile_number, -2), 'Age' => $booking->age, 'Gender' => $booking->gender_label, 'Identity (masked)' => $sens ? ($booking->masked_aadhaar ?? '—') : '—', 'Registered on' => $booking->created_at->format('d-m-Y h:i A'), 'Created by' => $booking->creator?->display_name ?? 'Public form', 'Consent given' => $booking->consent_at?->format('d-m-Y h:i A') ?? '—'] as $k => $v)
+                @foreach(['Seat No.' => $booking->seat_label ?? '—', 'Name' => $booking->full_name, 'Mobile' => $sens ? $booking->mobile_number : substr($booking->mobile_number, 0, 2).'******'.substr($booking->mobile_number, -2), 'Age' => $booking->age, 'Gender' => $booking->gender_label, 'Identity (masked)' => $sens ? ($booking->masked_aadhaar ?? '—') : '—', 'Registered on' => $booking->created_at->format('d-m-Y h:i A'), 'Created by' => $booking->creator?->display_name ?? 'Public form', 'Consent given' => $booking->consent_at?->format('d-m-Y h:i A') ?? '—'] as $k => $v)
                     <div><dt class="text-xs font-bold uppercase text-stone-500">{{ $k }}</dt><dd class="font-semibold">{{ $v }}</dd></div>
                 @endforeach
                 <div class="sm:col-span-2"><dt class="text-xs font-bold uppercase text-stone-500">Address</dt><dd>{{ $booking->address }}</dd></div>

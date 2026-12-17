@@ -88,6 +88,13 @@ mysqldump -u USER -p --single-transaction purnagiri | gzip > purnagiri-$(date +%
 ```
 Restore: `gunzip < file.sql.gz | mysql -u USER -p purnagiri`. On cPanel use *Backup Wizard* / a cron job running the line above.
 
+## 6-b. Seat numbers
+
+Every seat-holding booking gets a seat number in booking order (01, 02, 03 …), shown in the admin list, booking page, thank-you / status pages, the PDF ticket and the passenger-list report.
+Cancelled and deleted bookings hold **no** seat, and everyone after them moves up automatically (cancel seat 02 → 03 becomes 02, 04 becomes 03). A restored or un-cancelled booking returns to its original booking-order position.
+The numbers are recalculated by `App\Services\SeatService` on every create / status change / delete / restore. If you ever change data directly in the database, run `php artisan yatra:renumber-seats`.
+Because numbers move, tell passengers the seat is final only when the committee confirms it. Printed tickets keep the number they had when printed.
+
 ## 6a. Staff, roles & permissions (RBAC)
 
 The Super Admin controls everything from **Staff & Access Control** in the admin sidebar. Nothing is hard-coded: modules, permissions, roles, per-staff overrides and record scopes all live in MySQL and are enforced on every request.

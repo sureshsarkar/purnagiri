@@ -36,7 +36,7 @@ class BookingAdminController extends Controller
             ->when($request->filled('from'), fn ($x) => $x->whereDate('created_at', '>=', $request->from))
             ->when($request->filled('to'), fn ($x) => $x->whereDate('created_at', '<=', $request->to));
 
-        $sort = in_array($request->input('sort'), ['id', 'full_name', 'age', 'created_at', 'booking_status', 'payment_status'], true) ? $request->input('sort') : 'id';
+        $sort = in_array($request->input('sort'), ['id', 'seat_number', 'full_name', 'age', 'created_at', 'booking_status', 'payment_status'], true) ? $request->input('sort') : 'id';
         $dir = $request->input('dir') === 'asc' ? 'asc' : 'desc';
         $q->orderBy($sort, $dir);
 

@@ -32,6 +32,7 @@ h3 { margin: 10px 0 4px; font-size: 12px; color: #7f1d1d; }
         <div class="small">BOOKING TOKEN</div><div class="token">{{ $booking->booking_token }}</div>
         <table class="kv" style="margin-top:6px">
             <tr><td class="k">Passenger Name</td><td class="{{ preg_match('/[^\x00-\x7F]/', $booking->full_name) ? 'hi' : '' }}"><b>{{ $booking->full_name }}</b></td></tr>
+            <tr><td class="k">Seat Number</td><td><b>{{ $booking->seat_label ?? '—' }}</b> <span class="small">(may change if an earlier booking is cancelled)</span></td></tr>
             <tr><td class="k">Mobile Number</td><td>{{ $booking->mobile_number }}</td></tr>
             <tr><td class="k">Age / Gender</td><td>{{ $booking->age }} / {{ $booking->gender_label }}</td></tr>
             @if($booking->masked_aadhaar)<tr><td class="k">Aadhaar (masked)</td><td>{{ $booking->masked_aadhaar }}</td></tr>@endif

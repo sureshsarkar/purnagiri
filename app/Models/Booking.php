@@ -17,6 +17,24 @@ class Booking extends Model
 
     protected $hidden = ['aadhaar_number_encrypted', 'identity_hash', 'dedupe_hash'];
 
+    protected static function booted(): void
+    {
+        // Seat numbers follow booking order and close up automatically (see SeatService).
+        static::created(fn () => \App\Services\SeatService::renumber());
+        static::updated(function (Booking $b) {
+            if ($b->wasChanged('booking_status')) {
+                \App\Services\SeatService::renumber();
+            }
+        });
+        static::deleted(fn () => \App\Services\SeatService::renumber());
+        static::restored(fn () => \App\Services\SeatService::renumber());
+    }
+
+    public function getSeatLabelAttribute(): ?string
+    {
+        return \App\Services\SeatService::label($this->seat_number);
+    }
+
     protected function casts(): array
     {
         return [

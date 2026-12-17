@@ -14,6 +14,7 @@
         <div class="my-6 rounded-2xl bg-gradient-to-r from-maroon-800 to-saffron-700 p-5 text-white">
             <p class="text-sm">यात्रा टोकन नंबर</p>
             <p class="font-mono text-3xl font-bold tracking-widest text-gold-300 sm:text-4xl">{{ $booking->booking_token }}</p>
+            @if($booking->seat_label)<p class="mt-3 text-sm">आपका सीट नंबर</p><p class="font-mono text-3xl font-bold tracking-widest text-white">{{ $booking->seat_label }}</p><p class="mt-1 text-xs text-cream/80">किसी बुकिंग के रद्द होने पर सीट नंबर आगे-पीछे हो सकता है। अंतिम सीट नंबर आयोजन समिति बताएगी।</p>@endif
         </div>
 
         <dl class="mx-auto grid max-w-xl gap-2 text-left sm:grid-cols-2">

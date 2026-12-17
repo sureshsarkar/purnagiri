@@ -21,7 +21,7 @@
 <div class="overflow-x-auto rounded-xl bg-white shadow-sm">
     <table class="w-full">
         <thead class="bg-stone-50"><tr>
-            <th class="th">#</th><th class="th"><a href="{{ $sortLink('id') }}">Token{!! $arrow('id') !!}</a></th><th class="th"><a href="{{ $sortLink('full_name') }}">Passenger{!! $arrow('full_name') !!}</a></th>
+            <th class="th">#</th><th class="th"><a href="{{ $sortLink('seat_number') }}">Seat{!! $arrow('seat_number') !!}</a></th><th class="th"><a href="{{ $sortLink('id') }}">Token{!! $arrow('id') !!}</a></th><th class="th"><a href="{{ $sortLink('full_name') }}">Passenger{!! $arrow('full_name') !!}</a></th>
             <th class="th">Mobile</th><th class="th"><a href="{{ $sortLink('age') }}">Age{!! $arrow('age') !!}</a></th><th class="th">Gender</th><th class="th">Aadhaar</th><th class="th">Address</th>
             <th class="th"><a href="{{ $sortLink('created_at') }}">Booked{!! $arrow('created_at') !!}</a></th><th class="th">Booking</th><th class="th">Payment</th><th class="th">Actions</th>
         </tr></thead>
@@ -29,6 +29,7 @@
         @forelse($bookings as $b)
             <tr class="border-t hover:bg-stone-50">
                 <td class="td">{{ $bookings->firstItem() + $loop->index }}</td>
+                <td class="td font-bold text-maroon-800">{{ $b->seat_label ?? '—' }}</td>
                 <td class="td font-mono font-bold"><a class="text-saffron-700" href="{{ route('admin.bookings.show', $b) }}">{{ $b->booking_token }}</a></td>
                 <td class="td font-semibold">{{ $b->full_name }}</td>
                 <td class="td">@if($canSensitive)<a href="tel:{{ $b->mobile_number }}" class="text-blue-700">{{ $b->mobile_number }}</a>@else<span class="text-stone-500">{{ substr($b->mobile_number, 0, 2) }}******{{ substr($b->mobile_number, -2) }}</span>@endif</td>
