@@ -11,6 +11,6 @@
             </div>
         </li>
     @empty
-        <li>यात्रा कार्यक्रम शीघ्र जारी किया जाएगा।</li>
+        <li>{{ ct('sched.empty') }}</li>
     @endforelse
 </ol>

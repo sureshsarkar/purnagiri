@@ -17,6 +17,7 @@ Route::get('/destinations/{destination:slug}', [PublicController::class, 'destin
 Route::get('/gallery', [PublicController::class, 'gallery'])->name('gallery');
 Route::get('/contact-us', [PublicController::class, 'contact'])->name('contact');
 Route::get('/install-app', [PublicController::class, 'install'])->name('install');
+Route::get('/developer', [PublicController::class, 'developer'])->name('developer');
 Route::get('/page/{page}', [PublicController::class, 'page'])->name('page');
 Route::get('/lang/{locale}', [PublicController::class, 'locale'])->name('locale');
 Route::get('/sitemap.xml', [PublicController::class, 'sitemap'])->name('sitemap');
@@ -138,6 +139,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // Content, settings, reports, audit
         Route::get('content', [Admin\SettingsController::class, 'content'])->name('content')->middleware('can:content.view');
         Route::put('content', [Admin\SettingsController::class, 'updateContent'])->name('content.update')->middleware('can:content.edit');
+        Route::get('texts', [Admin\SettingsController::class, 'texts'])->name('texts')->middleware('can:content.view');
+        Route::put('texts', [Admin\SettingsController::class, 'updateTexts'])->name('texts.update')->middleware('can:content.edit');
         Route::get('settings', [Admin\SettingsController::class, 'edit'])->name('settings')->middleware('can:settings.manage');
         Route::put('settings', [Admin\SettingsController::class, 'update'])->name('settings.update')->middleware('can:settings.manage');
         Route::get('reports', [Admin\ReportController::class, 'index'])->name('reports')->middleware('can:reports.view');

@@ -141,19 +141,20 @@ class IdCardTest extends TestCase
 
     public function test_sheet_puts_each_passengers_front_and_back_side_by_side(): void
     {
-        foreach (['A One', 'B Two', 'C Three'] as $i => $name) {
+        foreach (['A One', 'B Two', 'C Three', 'D Four', 'E Five'] as $i => $name) {
             $this->booking(['full_name' => $name, 'mobile_number' => '98'.str_pad((string) $i, 8, '4', STR_PAD_LEFT)]);
         }
         $html = $this->actingAs($this->admin())->get('/admin/bookings-id-cards?layout=sheet&format=html')->assertOk()->getContent();
 
-        // 2 passengers per A4 sheet: front at left:0, back at left:279 on the same row (same top)
+        // 4 PVC-size passengers per A4 sheet: front at left:17, back at left:280 on the same row (same top)
         preg_match_all('/class="cell" style="left:(\d+)pt; top:(\d+)pt"/', $html, $m);
-        $this->assertSame(['0', '279', '0', '279', '0', '279'], $m[1]);
+        $this->assertSame(['17', '280', '17', '280', '17', '280', '17', '280', '17', '280'], $m[1]);
         $this->assertSame([$m[2][0], $m[2][2]], [$m[2][1], $m[2][3]]);   // front and back share a row
         $this->assertNotSame($m[2][0], $m[2][2]);                        // second passenger sits on the next row
-        $this->assertSame(2, substr_count($html, 'class="sheet'));         // 3 passengers -> 2 sheets
-        $this->assertSame(3, substr_count($html, 'YATRA SCHEDULE'));      // one back per passenger
-        $this->assertSame(3, substr_count($html, 'SEAT NO.'));            // one front per passenger
+        $this->assertSame(2, substr_count($html, 'class="sheet'));         // 5 passengers -> 2 sheets (4 + 1)
+        $this->assertSame(5, substr_count($html, 'YATRA SCHEDULE'));      // one back per passenger
+        $this->assertSame(5, substr_count($html, 'SEAT NO.'));            // one front per passenger
+        $this->assertSame(1, substr_count($html, '.card { position: relative; width: 243pt; height: 152pt;'));   // CR80 85.6 x 54 mm
     }
 
     public function test_booking_pages_show_id_card_buttons_only_with_permission(): void

@@ -1,6 +1,6 @@
-@extends('layouts.public', ['title' => 'फोटो गैलरी'])
+@extends('layouts.public', ['title' => ct('gallery.title')])
 @section('content')
-@include('public.partials.pagehead', ['h' => 'फोटो गैलरी'])
+@include('public.partials.pagehead', ['h' => ct('gallery.title')])
 <div class="mx-auto max-w-7xl px-4 py-10" x-data="{ src: null, cap: '' }">
     @if($items->count())
         <div class="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
@@ -13,7 +13,7 @@
         </div>
         <div class="mt-6">{{ $items->links() }}</div>
     @else
-        <p class="text-center text-lg">फोटो शीघ्र जोड़ी जाएंगी।</p>
+        <p class="text-center text-lg">{{ ct('gallery.empty') }}</p>
     @endif
     <div x-show="src" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" @click="src=null" @keydown.escape.window="src=null">
         <figure class="max-h-full max-w-4xl"><img :src="src" :alt="cap" class="max-h-[80vh] rounded-lg"><figcaption class="mt-2 text-center text-white" x-text="cap"></figcaption></figure>

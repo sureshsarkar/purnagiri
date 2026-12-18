@@ -110,10 +110,10 @@ The whole site and the admin panel are mobile-first and installable like an app.
 
 ## 6-d. Yatri ID cards
 
-Every non-cancelled booking can have a printable ID card (92 × 130 mm, lanyard style, front + back).
+Every non-cancelled booking can have a printable ID card (PVC / Aadhaar-card size, CR80 **85.6 × 54 mm landscape**, front + back).
 
 - **One passenger:** open the booking → **🆔 Download ID Card**, or **ID Card** in the bookings list.
-- **Many / all passengers:** **All Bookings** (and the Confirmed / Pending lists) → **🆔 ID Cards (n)**. It follows the filters currently applied (search, gender, status, dates). Choose *A4 sheet* (2 passengers per page; each passenger's FRONT and BACK sit side by side on one row, with corner crop marks, so you can cut, fold and paste back to back) or *One card per page* (card printers). A PDF holds at most 100 cards; larger lists get one menu entry per block.
+- **Many / all passengers:** **All Bookings** (and the Confirmed / Pending lists) → **🆔 ID Cards (n)**. It follows the filters currently applied (search, gender, status, dates). Choose *A4 sheet* (4 passengers per page; each passenger's FRONT and BACK sit side by side on one row, with corner crop marks, so you can cut and paste back to back) or *One card per page* (page size = the card, 85.6 × 54 mm, for PVC card printers). A PDF holds at most 100 cards; larger lists get one menu entry per block.
 - **Front:** Yatra name + logo, Mata Rani image, seat number, booking and payment status, passenger name, booking token, mobile, age/gender, **masked** Aadhaar (last 4 digits), departure date/time, verification QR, signature line. **Back:** Yatra schedule, address, instructions, organiser contact.
 - The logo and the Mata Rani image come from *Website Settings*. The full Aadhaar number and the uploaded document are never printed.
 - Needs the `tickets.download` permission and respects each staff member's data scope. Every download is written to the audit log. Cancelled bookings are skipped.

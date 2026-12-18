@@ -23,20 +23,21 @@
 <body x-data="{ menu: false, more: false }" class="pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-0" @keydown.escape.window="more=false">
 @php
     $nav = [
-        ['route' => 'home', 'label' => 'Home', 'match' => 'home'],
-        ['route' => 'about', 'label' => 'About Yatra', 'match' => 'about'],
-        ['url' => 'dest0', 'label' => 'Shri Mata Purnagiri Dhaam'],
-        ['url' => 'dest1', 'label' => 'Siddh Baba Mandir – Nepal'],
-        ['url' => 'dest2', 'label' => 'Gurudwara Nanak Matta Sahib'],
-        ['route' => 'schedule', 'label' => 'Yatra Schedule', 'match' => 'schedule'],
-        ['route' => 'booking.create', 'label' => 'Book Yatra Ticket', 'match' => 'booking.create', 'cta' => true],
-        ['route' => 'booking.status', 'label' => 'Check Booking Status', 'match' => 'booking.status*'],
-        ['route' => 'gallery', 'label' => 'Photo Gallery', 'match' => 'gallery'],
-        ['route' => 'contact', 'label' => 'Contact Us', 'match' => 'contact'],
-        ['route' => 'admin.login', 'label' => 'Admin Login', 'match' => 'admin.login'],
+        ['route' => 'home', 'key' => 'home', 'label' => 'Home', 'match' => 'home'],
+        ['route' => 'about', 'key' => 'about', 'label' => 'About Yatra', 'match' => 'about'],
+        ['url' => 'dest0', 'key' => 'dest0', 'label' => 'Shri Mata Purnagiri Dhaam'],
+        ['url' => 'dest1', 'key' => 'dest1', 'label' => 'Siddh Baba Mandir – Nepal'],
+        ['url' => 'dest2', 'key' => 'dest2', 'label' => 'Gurudwara Nanak Matta Sahib'],
+        ['route' => 'schedule', 'key' => 'schedule', 'label' => 'Yatra Schedule', 'match' => 'schedule'],
+        ['route' => 'booking.create', 'key' => 'book', 'label' => 'Book Yatra Ticket', 'match' => 'booking.create', 'cta' => true],
+        ['route' => 'booking.status', 'key' => 'status', 'label' => 'Check Booking Status', 'match' => 'booking.status*'],
+        ['route' => 'gallery', 'key' => 'gallery', 'label' => 'Photo Gallery', 'match' => 'gallery'],
+        ['route' => 'contact', 'key' => 'contact', 'label' => 'Contact Us', 'match' => 'contact'],
+        ['route' => 'admin.login', 'key' => 'admin', 'label' => 'Admin Login', 'match' => 'admin.login'],
     ];
     $dest = \App\Models\Destination::active()->ordered()->get();
     $links = collect($nav)->map(function ($n) use ($dest) {
+        $n['label'] = ct('nav.'.$n['key']);
         if (isset($n['url'])) {
             $d = $dest[(int) substr($n['url'], 4)] ?? null;
             $n['href'] = $d ? route('destination', $d) : '#';
@@ -50,7 +51,7 @@
 @endphp
 
 <div class="bg-maroon-900 text-gold-300 text-center text-sm py-1.5 font-bold tracking-wide">
-    🙏 जय माता दी 🙏 &nbsp;|&nbsp; {{ $site['org_name'] }}
+    {{ ct('top.bar') }} &nbsp;|&nbsp; {{ $site['org_name'] }}
 </div>
 
 <header class="app-sticky sticky top-0 z-40 border-b-4 border-gold-400 bg-white/95 shadow backdrop-blur no-print">
@@ -61,6 +62,7 @@
         </a>
         <nav class="order-last hidden w-full items-center justify-center gap-0.5 border-t border-stone-100 pt-1 xl:flex" aria-label="Main">
             @foreach($links as $l)
+                @continue(($l['route'] ?? '') === 'about') {{-- About Yatra: hidden from the desktop menu, still in the phone menu --}}
                 @if(!empty($l['cta']))
                     <a href="{{ $l['href'] }}" class="btn btn-primary btn-sm ml-1 whitespace-nowrap">{{ __($l['label']) }}</a>
                 @else
@@ -93,21 +95,21 @@
         <div>
             <h3 class="font-display text-xl font-bold text-gold-300">{{ $site['site_name'] }}</h3>
             <p class="mt-2 text-sm text-cream/80">{{ $site['org_name'] }}</p>
-            <p class="mt-3 font-display text-2xl text-gold-400">जय माता दी 🙏</p>
+            <p class="mt-3 font-display text-2xl text-gold-400">{{ ct('foot.jmd') }}</p>
         </div>
         <div>
-            <h3 class="font-bold text-gold-300">उपयोगी लिंक</h3>
+            <h3 class="font-bold text-gold-300">{{ ct('foot.links') }}</h3>
             <ul class="mt-2 space-y-1 text-sm">
                 <li><a class="hover:text-gold-300" href="{{ route('schedule') }}">{{ __('Yatra Schedule') }}</a></li>
                 <li><a class="hover:text-gold-300" href="{{ route('booking.create') }}">{{ __('Book Yatra Ticket') }}</a></li>
                 <li><a class="hover:text-gold-300" href="{{ route('booking.status') }}">{{ __('Check Booking Status') }}</a></li>
-                <li><a class="hover:text-gold-300" href="{{ route('install') }}">📲 ऐप इंस्टॉल करें</a></li>
-                <li><a class="hover:text-gold-300" href="{{ route('page', 'terms') }}">नियम एवं शर्तें</a></li>
-                <li><a class="hover:text-gold-300" href="{{ route('page', 'privacy') }}">गोपनीयता नीति</a></li>
+                <li><a class="hover:text-gold-300" href="{{ route('install') }}">{{ ct('foot.install') }}</a></li>
+                <li><a class="hover:text-gold-300" href="{{ route('page', 'terms') }}">{{ ct('foot.terms') }}</a></li>
+                <li><a class="hover:text-gold-300" href="{{ route('page', 'privacy') }}">{{ ct('foot.privacy') }}</a></li>
             </ul>
         </div>
         <div class="text-sm">
-            <h3 class="font-bold text-gold-300">संपर्क करें</h3>
+            <h3 class="font-bold text-gold-300">{{ ct('foot.contact') }}</h3>
             <p class="mt-2">{{ $site['organizer_name'] }}</p>
             <p><a class="hover:text-gold-300" href="tel:+91{{ $site['organizer_mobile'] }}">📞 {{ $site['organizer_mobile'] }}</a></p>
             @foreach(parse_contacts($site['extra_contacts'] ?? '') as $c)<p><a class="hover:text-gold-300" href="tel:+91{{ $c['number'] }}">📞 {{ $c['number'] }}@if($c['name'] !== '') <span class="text-cream/70">({{ $c['name'] }})</span>@endif</a></p>@endforeach
@@ -116,6 +118,7 @@
         </div>
     </div>
     <div class="border-t border-white/10 py-3 text-center text-xs text-cream/70">{{ $site['footer_text'] }}</div>
+    @include('public.partials.dev-credit')
 </footer>
 
 {{-- Floating buttons --}}
@@ -134,7 +137,7 @@
         ['booking.create', 'ticket', 'Book Yatra Ticket', 'booking.create'],
         ['booking.status', 'search', 'Check Booking Status', 'booking.status*'],
     ];
-    $bnShort = ['home' => 'होम', 'schedule' => 'कार्यक्रम', 'booking.create' => 'टिकट बुक', 'booking.status' => 'स्थिति'];
+    $bnShort = ['home' => ct('bn.home'), 'schedule' => ct('bn.schedule'), 'booking.create' => ct('bn.book'), 'booking.status' => ct('bn.status')];
 @endphp
 <nav class="app-bottom-nav md:hidden no-print" aria-label="App">
     @foreach($bn as [$rt, $ic, $lb, $mt])
@@ -144,7 +147,7 @@
             <a href="{{ route($rt) }}" class="bn-item {{ request()->routeIs($mt) ? 'is-active' : '' }}"><span class="bn-ico"><i data-lucide="{{ $ic }}" class="h-[22px] w-[22px]"></i></span><span class="bn-label">{{ app()->getLocale() === 'hi' ? $bnShort[$rt] : ['home' => 'Home', 'schedule' => 'Schedule', 'booking.status' => 'Status'][$rt] }}</span></a>
         @endif
     @endforeach
-    <button type="button" class="bn-item" @click="more = true" aria-label="Menu" :aria-expanded="more"><span class="bn-ico"><i data-lucide="menu" class="h-[22px] w-[22px]"></i></span><span class="bn-label">{{ app()->getLocale() === 'hi' ? 'और' : 'More' }}</span></button>
+    <button type="button" class="bn-item" @click="more = true" aria-label="Menu" :aria-expanded="more"><span class="bn-ico"><i data-lucide="menu" class="h-[22px] w-[22px]"></i></span><span class="bn-label">{{ ct('bn.more') }}</span></button>
 </nav>
 
 {{-- "More" bottom sheet --}}

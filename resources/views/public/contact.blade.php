@@ -1,17 +1,11 @@
-@extends('layouts.public', ['title' => 'संपर्क करें'])
+@extends('layouts.public', ['title' => ct('contact.title')])
 @section('content')
-@include('public.partials.pagehead', ['h' => 'संपर्क करें', 'sub' => 'आयोजन समिति'])
-<div class="mx-auto max-w-3xl px-4 py-10">
-    <div class="card border-deco space-y-4 p-6 text-lg">
-        <p><b>आयोजक:</b> {{ $site['organizer_name'] }}</p>
-        <p><b>मोबाइल:</b> <a class="text-saffron-700 underline" href="tel:+91{{ $site['organizer_mobile'] }}">{{ $site['organizer_mobile'] }}</a></p>
-        @foreach(parse_contacts($site['extra_contacts'] ?? '') as $c)
-            <p><b>{{ $c['name'] !== '' ? $c['name'] : 'मोबाइल' }}:</b> <a class="text-saffron-700 underline" href="tel:+91{{ $c['number'] }}">{{ $c['number'] }}</a></p>
-        @endforeach
-        @if($site['whatsapp_number'])<p><b>WhatsApp:</b> <a class="text-green-700 underline" target="_blank" rel="noopener" href="https://wa.me/{{ preg_replace('/\D/', '', $site['whatsapp_number']) }}">संदेश भेजें</a></p>@endif
-        <p><b>ईमेल:</b> <a class="text-saffron-700 underline" href="mailto:{{ $site['email'] }}">{{ $site['email'] }}</a></p>
-        <p><b>कार्यालय:</b> {{ $site['office_address'] }}</p>
+@include('public.partials.pagehead', ['h' => ct('contact.title'), 'sub' => ct('contact.sub')])
+<div class="mx-auto max-w-5xl px-4 py-10">
+    <div class="card border-deco p-4 sm:p-6">
+        <p class="mb-4 text-center text-lg font-bold text-maroon-800">{{ $site['organizer_name'] }}</p>
+        @include('public.partials.contact-cards')
     </div>
-    <p class="mt-6 text-center text-xl font-bold text-maroon-800">जय माता दी 🙏</p>
+    <p class="mt-6 text-center text-xl font-bold text-maroon-800">{{ ct('contact.jmd') }}</p>
 </div>
 @endsection

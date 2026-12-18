@@ -30,6 +30,7 @@
         ["Destination Management", "admin.destinations", "landmark", "admin.destinations*", ["destinations.view"]],
         ["Photo Gallery", "admin.gallery", "image", "admin.gallery*", ["gallery.view"]],
         ["Website Content", "admin.content", "file-text", "admin.content*", ["content.view"]],
+        ["Website Text (labels)", "admin.texts", "languages", "admin.texts*", ["content.view"]],
         ["Reports", "admin.reports", "file-spreadsheet", "admin.reports*", ["reports.view"]],
         ["Website Settings", "admin.settings", "settings", "admin.settings*", ["settings.manage"]],
         ["Admin Profile", "admin.profile", "user-circle", "admin.profile*", null],

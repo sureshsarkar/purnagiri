@@ -69,3 +69,31 @@ if (! function_exists('htime')) {
         return $time ? Hindi::time($time, $hindi) : '—';
     }
 }
+
+if (! function_exists('ct')) {
+    /**
+     * Editable website text. Returns the admin's override (Admin > Website Text) for the current language,
+     * else the built-in default from config/site_texts.php (English falls back to the Hindi text).
+     */
+    function ct(string $key): string
+    {
+        static $overrides = null;
+        static $stamp = null;
+        $raw = (string) (setting('site_texts') ?? '');
+        if ($overrides === null || $stamp !== $raw) {
+            $stamp = $raw;
+            $overrides = json_decode($raw, true) ?: [];
+        }
+        $loc = app()->getLocale() === 'en' ? 'en' : 'hi';
+        $def = (config('site_texts.texts') ?? [])[$key] ?? null;
+        $custom = $overrides[$loc][$key] ?? null;
+        if (is_string($custom) && trim($custom) !== '') {
+            return $custom;
+        }
+        if (! $def) {
+            return $key;
+        }
+
+        return ($loc === 'en' ? ($def[3] ?? null) : null) ?: $def[2];
+    }
+}

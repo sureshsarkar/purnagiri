@@ -20,18 +20,18 @@
 
     @if($events->count())
         <section class="card reveal p-6">
-            <h2 class="text-2xl font-bold text-maroon-800">यात्रा कार्यक्रम में दर्शन</h2>
+            <h2 class="text-2xl font-bold text-maroon-800">{{ ct('dest.sched_title') }}</h2>
             @foreach($events as $e)<p class="mt-2 text-lg">📅 {{ hdate($e->event_date) }} &nbsp; 🕐 {{ htime($e->event_time) }}</p>@endforeach
         </section>
     @endif
 
     @if(trim((string) $destination->instructions) !== '')
         <section class="card reveal border-saffron-400 bg-saffron-50 p-6">
-            <h2 class="text-2xl font-bold text-maroon-800">श्रद्धालुओं हेतु आवश्यक जानकारी</h2>
+            <h2 class="text-2xl font-bold text-maroon-800">{{ ct('dest.info_title') }}</h2>
             <ul class="mt-3 space-y-2">@foreach(array_filter(array_map('trim', explode("\n", $destination->instructions))) as $i)<li class="flex gap-2"><span class="text-saffron-600">✦</span><span>{{ $i }}</span></li>@endforeach</ul>
         </section>
     @endif
 
-    <div class="pt-4 text-center"><a href="{{ route('booking.create') }}" class="btn btn-primary !px-8 !py-4 text-lg">🎫 अभी यात्रा टिकट बुक करें</a></div>
+    <div class="pt-4 text-center"><a href="{{ route('booking.create') }}" class="btn btn-primary !px-8 !py-4 text-lg">{{ ct('dest.book') }}</a></div>
 </div>
 @endsection

@@ -26,7 +26,7 @@
                     @for($i = 1; $i <= min($idParts, 30); $i++)
                         @php $from = ($i - 1) * \App\Services\IdCardService::CHUNK + 1; $to = min($i * \App\Services\IdCardService::CHUNK, $idCardCount); @endphp
                         <div class="px-2 pb-0.5 pt-1 text-[11px] font-bold uppercase tracking-wide text-stone-500">@if($idParts > 1)Cards {{ $from }}–{{ $to }}@else All {{ $idCardCount }} cards @endif</div>
-                        <a class="block rounded-lg px-2 py-2 font-semibold hover:bg-saffron-100" target="_blank" href="{{ route('admin.bookings.idcards', $idq + ['layout' => 'sheet', 'part' => $i]) }}">A4 sheet · 2 ID cards per page (front + back side by side)</a>
+                        <a class="block rounded-lg px-2 py-2 font-semibold hover:bg-saffron-100" target="_blank" href="{{ route('admin.bookings.idcards', $idq + ['layout' => 'sheet', 'part' => $i]) }}">A4 sheet · 4 ID cards per page (front + back side by side)</a>
                         <a class="block rounded-lg px-2 py-2 font-semibold hover:bg-saffron-100" target="_blank" href="{{ route('admin.bookings.idcards', $idq + ['layout' => 'single', 'part' => $i]) }}">One card per page (card printer)</a>
                     @endfor
                 </div>

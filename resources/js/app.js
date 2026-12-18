@@ -5,7 +5,7 @@ import {
     LayoutDashboard, Users, CheckCircle, Hourglass, XCircle, IndianRupee, FileText, Image, Settings, ScrollText,
     LogOut, UserCircle, Printer, Download, Plus, Pencil, Trash2, Eye, Archive, Mail, Shield, BarChart3, Landmark,
     Mountain, Flower2, ArrowRight, Wallet, Receipt, Folder, FileSpreadsheet, Languages, Lock, Info, Home, Filter,
-    RotateCcw, ListChecks, Key, Link,
+    RotateCcw, ListChecks, Key, Link, PhoneCall, Code,
 } from 'lucide';
 
 window.Alpine = Alpine;
@@ -62,7 +62,7 @@ const icons = {
     Menu, X, Phone, MessageCircle, Calendar, Clock, MapPin, Ticket, Search, ChevronDown, ChevronRight, LayoutDashboard, Users,
     CheckCircle, Hourglass, XCircle, IndianRupee, FileText, Image, Settings, ScrollText, LogOut, UserCircle, Printer, Download,
     Plus, Pencil, Trash2, Eye, Archive, Mail, Shield, BarChart3, Landmark, Mountain, Flower2, ArrowRight, Wallet, Receipt, Folder,
-    FileSpreadsheet, Languages, Lock, Info, Home, Filter, RotateCcw, ListChecks, Key, Link,
+    FileSpreadsheet, Languages, Lock, Info, Home, Filter, RotateCcw, ListChecks, Key, Link, PhoneCall, Code,
 };
 const paint = () => createIcons({ icons, attrs: { 'stroke-width': 2 } });
 /* Admin tables turn into stacked cards on phones: copy each header text onto its cells (CSS does the rest). */

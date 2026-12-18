@@ -55,6 +55,13 @@ class PublicController extends Controller
         return view('public.contact');
     }
 
+    public function developer()
+    {
+        abort_unless(setting('dev_credit_enabled') === '1' && trim((string) setting('dev_name')) !== '', 404);
+
+        return view('public.developer');
+    }
+
     public function install()
     {
         return view('public.install');

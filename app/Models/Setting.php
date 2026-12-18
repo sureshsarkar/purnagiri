@@ -12,15 +12,17 @@ class Setting extends Model
 
     public static function all_(): array
     {
-        return Cache::rememberForever('yatra.settings', function () {
+        // Only the stored rows are cached; defaults are merged on every read so a newly added setting
+        // never shows up as a missing key from an older cache (e.g. right after a deploy).
+        $stored = Cache::rememberForever('yatra.settings.stored', function () {
             try {
-                $stored = self::query()->pluck('setting_value', 'setting_key')->all();
+                return array_filter(self::query()->pluck('setting_value', 'setting_key')->all(), fn ($v) => $v !== null);
             } catch (\Throwable) {
-                $stored = [];
+                return [];
             }
-
-            return array_merge(config('yatra.defaults'), array_filter($stored, fn ($v) => $v !== null));
         });
+
+        return array_merge(config('yatra.defaults'), $stored);
     }
 
     public static function get(string $key, mixed $default = null): mixed
@@ -33,7 +35,7 @@ class Setting extends Model
     public static function set(string $key, ?string $value): void
     {
         self::updateOrCreate(['setting_key' => $key], ['setting_value' => $value]);
-        Cache::forget('yatra.settings');
+        Cache::forget('yatra.settings.stored');
     }
 
     public static function flag(string $key): bool

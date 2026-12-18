@@ -12,6 +12,18 @@
             <div class="sm:col-span-2"><label class="label">Office address</label><textarea class="field" name="office_address" rows="2">{{ $v('office_address') }}</textarea></div>
             <div><label class="label">Logo (PNG/JPG for use on PDFs)</label><input class="field" type="file" name="logo_file" accept="image/*">@php $cur = $site['logo'] ? media_url($site['logo']) : asset('images/emblem.png'); @endphp<div class="mt-2 flex items-center gap-3 rounded-lg border bg-cream-2 p-2"><img src="{{ $cur }}" class="h-14 w-auto max-w-[10rem] rounded object-contain" alt="Current"><span class="text-xs text-stone-600"><b>Current image</b><br>{{ $site['logo'] ? 'Uploaded by you' : 'Default (ॐ emblem) — upload a photo to replace it' }}</span></div></div>
             <div><label class="label">Mata Rani hero banner <span class="font-normal text-stone-500">(PNG/JPG — also used on PDFs and tickets)</span></label><input class="field" type="file" name="banner_file" accept="image/*">@php $cur = $site['banner'] ? media_url($site['banner']) : asset('images/emblem.png'); @endphp<div class="mt-2 flex items-center gap-3 rounded-lg border bg-cream-2 p-2"><img src="{{ $cur }}" class="h-20 w-auto max-w-[10rem] rounded object-contain" alt="Current"><span class="text-xs text-stone-600"><b>Current image</b><br>{{ $site['banner'] ? 'Uploaded by you' : 'Default (ॐ emblem) — upload a photo to replace it' }}</span></div></div>
+            <div class="sm:col-span-2 rounded-xl border border-gold-300 bg-cream-2 p-3">
+                <p class="font-bold text-maroon-800">होम पेज बैनर की बैकग्राउंड फ़ोटो (ग्रुप फ़ोटो)</p>
+                <p class="text-xs text-stone-600">Home page के ऊपर वाले बैनर के पीछे लगेगी। खाली छोड़ें तो डिफ़ॉल्ट मंदिर चित्र दिखेगा। 1600×900 या बड़ी फ़ोटो (JPG/PNG/WebP, 6 MB तक) सबसे अच्छी रहती है।</p>
+                <div class="mt-3 grid gap-4 sm:grid-cols-2">
+                    <div><label class="label">Desktop / Tablet फ़ोटो (चौड़ी)</label><input class="field" type="file" name="hero_image_file" accept="image/*">
+                        @if($site['hero_image'])<div class="mt-2 flex items-center gap-3 rounded-lg border bg-white p-2"><img src="{{ media_url($site['hero_image']) }}" class="h-16 w-28 rounded object-cover" alt="Current"><label class="flex items-center gap-2 text-xs text-red-700"><input type="checkbox" name="remove_hero_image" value="1"> फ़ोटो हटाएँ</label></div>@endif</div>
+                    <div><label class="label">Mobile फ़ोटो <span class="font-normal text-stone-500">(वैकल्पिक, खड़ी/ऊँची)</span></label><input class="field" type="file" name="hero_image_mobile_file" accept="image/*">
+                        @if($site['hero_image_mobile'])<div class="mt-2 flex items-center gap-3 rounded-lg border bg-white p-2"><img src="{{ media_url($site['hero_image_mobile']) }}" class="h-16 w-12 rounded object-cover" alt="Current"><label class="flex items-center gap-2 text-xs text-red-700"><input type="checkbox" name="remove_hero_image_mobile" value="1"> फ़ोटो हटाएँ</label></div>@endif
+                        <p class="mt-1 text-xs text-stone-500">खाली छोड़ने पर mobile पर भी ऊपर वाली फ़ोटो ही दिखेगी।</p></div>
+                    <div class="sm:col-span-2"><label class="label">फ़ोटो पर अंधेरा (text पढ़ने के लिए): <b id="ov-val">{{ $site['hero_overlay'] ?? 35 }}</b>%</label><input type="range" min="0" max="80" step="5" name="hero_overlay" value="{{ $site['hero_overlay'] ?? 35 }}" class="w-full" oninput="document.getElementById('ov-val').textContent=this.value"></div>
+                </div>
+            </div>
         </div></section>
 
     <section class="space-y-4 rounded-xl bg-white p-5 shadow-sm"><h2 class="font-bold text-maroon-800">Yatra &amp; booking</h2>
@@ -39,6 +51,17 @@
             <div><label class="label">Ticket note</label><textarea class="field" name="ticket_notes" rows="2">{{ $v('ticket_notes') }}</textarea></div>
             <div><label class="label">Receipt note</label><textarea class="field" name="receipt_notes" rows="2">{{ $v('receipt_notes') }}</textarea></div>
             <div class="sm:col-span-2"><label class="label">Footer text</label><input class="field" name="footer_text" value="{{ $v('footer_text') }}"></div>
+            <div class="sm:col-span-2 rounded-xl border border-gold-300 bg-cream-2 p-3">
+                <p class="font-bold text-maroon-800">Developer credit <span class="font-normal text-stone-500">(footer की लाइन, Install-App पेज का कार्ड और /developer पेज)</span></p>
+                <label class="mt-2 flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="dev_credit_enabled" value="1" @checked($v('dev_credit_enabled') === '1')> दिखाएँ (बंद करने पर तीनों जगह से हट जाएगा)</label>
+                <div class="mt-3 grid gap-4 sm:grid-cols-2">
+                    <div><label class="label">नाम</label><input class="field" name="dev_name" value="{{ $v('dev_name') }}" maxlength="80"></div>
+                    <div><label class="label">पहचान (जैसे Web &amp; App Developer)</label><input class="field" name="dev_title" value="{{ $v('dev_title') }}" maxlength="120"></div>
+                    <div><label class="label">WhatsApp नंबर <span class="font-normal text-stone-500">(10 अंक या 91 के साथ)</span></label><input class="field" name="dev_whatsapp" value="{{ $v('dev_whatsapp') }}" inputmode="numeric"></div>
+                    <div><label class="label">एक लाइन का परिचय</label><input class="field" name="dev_tagline" value="{{ $v('dev_tagline') }}" maxlength="250"></div>
+                    <div class="sm:col-span-2"><label class="label">सेवाएँ (हर पंक्ति में एक)</label><textarea class="field" rows="5" name="dev_services" maxlength="900">{{ $v('dev_services') }}</textarea></div>
+                </div>
+            </div>
             <div class="sm:col-span-2"><label class="label">Terms &amp; conditions (one paragraph per line)</label><textarea class="field" name="terms" rows="6">{{ $v('terms') }}</textarea></div>
             <div class="sm:col-span-2"><label class="label">Privacy policy (one paragraph per line)</label><textarea class="field" name="privacy" rows="6">{{ $v('privacy') }}</textarea></div>
         </div></section>

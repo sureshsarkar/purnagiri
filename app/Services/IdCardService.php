@@ -51,6 +51,6 @@ class IdCardService
 
         $pdf = Pdf::loadView('pdf.idcards', $this->data($bookings, $layout));
 
-        return $layout === 'sheet' ? $pdf->setPaper('a4', 'portrait') : $pdf->setPaper([0, 0, 261, 364]);
+        return $layout === 'sheet' ? $pdf->setPaper('a4', 'portrait') : $pdf->setPaper([0, 0, 243, 154]);
     }
 }

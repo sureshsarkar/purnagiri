@@ -14,6 +14,7 @@
             <button type="button" class="btn btn-primary mt-5 !px-8 !py-4 text-lg" @click="$store.pwa.install()"><i data-lucide="download" class="h-5 w-5"></i> ऐप इंस्टॉल करें</button>
         </template>
     </div>
+    @include('public.partials.dev-card')
     <div class="card mt-6 p-6" x-data x-show="!$store.pwa.standalone">
         <h3 class="mb-3 font-display text-lg font-bold text-maroon-800">बटन से इंस्टॉल न हो तो ये करें</h3>
         @include('public.partials.install-guide', ['inline' => true])
